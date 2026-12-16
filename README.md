@@ -1,1 +1,1 @@
-# random-apps
+# earth-apps
