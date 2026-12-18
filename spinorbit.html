@@ -195,7 +195,7 @@ function resetRun(){
   S.cam[1].yaw=S.mode==='star'?0.95:S.mode==='mid'?2.0:2.3;
   for(const s of STARS)s.prev=null;
 }
-function setMode(m){S.mode=m;S.loc=MODES[m].def;S.view=MODES[m].view;S.tilt=S.ell=true;S.clock=12;S.date='dec';S.face='pole';
+function setMode(m){S.mode=m;S.loc=MODES[m].def;S.view=MODES[m].view;S.tilt=S.ell=true;S.clock=12;S.date='dec';S.face=LOCS[MODES[m].def].lat>=0?'n':'s';
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
   renderOpts();renderStory();resetRun();syncView();}
 function syncView(){document.querySelectorAll('.viewbtn button').forEach(b=>b.classList.toggle('on',+b.dataset.v===S.view))}
@@ -216,14 +216,13 @@ function renderOpts(){
   }else if(m==='mid'){
     o.appendChild(group('Date',Object.keys(DATES).map(k=>[k,DATES[k].n]),k=>k===S.date,k=>S.date=k));
   }else{
-    const pl=L().lat>=0?'N':'S';
-    o.appendChild(group('Face',[['pole',`Pole (${pl})`],['east','East'],['up','Straight up']],k=>k===S.face,k=>S.face=k));
+    o.appendChild(group('Face',[['n','N'],['e','E'],['s','S'],['w','W'],['up','Straight up']],k=>k===S.face,k=>S.face=k));
   }
 }
 const STORY={
  ana:['Why the Sun draws a figure 8',"Shoot the Sun at the same clock time every day for a year. Earth's axis keeps pointing the same way in space while we circle the Sun, so for half the orbit your hemisphere leans sunward and the Sun climbs (up/down). The orbit is also an ellipse: we move fastest in early January, so the Sun runs ahead of or behind the clock (side to side). Switch the causes off and watch the 8 collapse.",'Left: each day is one frozen snapshot of the spinning Earth at photo time, painted in that month’s color.'],
  mid:['Why Antarctica gets a 24-hour Sun',"The axis doesn't swing around as we orbit. It stays aimed at the same spot in space. In December that leaves the south end leaning toward the Sun, so the pink circle you ride on every spin never crosses into the night side. Same tilt, other side of the orbit in June: the pole leans away and it's 24 hours of night.",'Tip: switch to Orbit view to see where Earth is in its year, or try the June solstice.'],
- star:['Why stars draw circles',"Stars are so far away that crossing Earth's whole orbit barely shifts them. So as Earth spins, every star sweeps around the single point the axis aims at, 15° per hour. Polaris sits within a degree of that point, which is why it barely moves. Face east and the same circles look like straight slanted streaks.",'Left: the axis line runs off toward Polaris. In the southern sky it points at empty space near faint σ Octantis.']};
+ star:['Why stars draw circles',"Stars are so far away that crossing Earth's whole orbit barely shifts them. So as Earth spins, every star sweeps around the single point the axis aims at, 15° per hour. Polaris sits within a degree of that point, which is why it barely moves. Face east and the same circles look like straight slanted streaks.",'Left: the axis line runs off toward Polaris. In the southern sky it points at empty space near faint σ Octantis. Face E or W for slanted streaks, or the far horizon for arcs bending the other way.']};
 function renderStory(){const s=STORY[S.mode];$('#story').innerHTML=`<h2>${s[0]}</h2><p>${s[1]}</p><small>${s[2]}</small>`}
 
 /* ---------- canvases ---------- */
@@ -354,8 +353,9 @@ function dome(rect){
 function viewDirENU(){const lat=L().lat;
   if(S.mode==='ana')return S.anaFit.f;
   if(S.face==='up')return[0,0,1];
-  const alt=(S.face==='east'?28:Math.max(Math.abs(lat),22))*D2R,az=(S.face==='east'?90:lat>=0?0:180)*D2R;
-  return[Math.cos(alt)*Math.sin(az),Math.cos(alt)*Math.cos(az),Math.sin(alt)]}
+  const az={n:0,e:90,s:180,w:270}[S.face],pole=(S.face==='n'&&lat>0)?lat:(S.face==='s'&&lat<0)?-lat:0;
+  const alt=(pole?Math.max(pole,22):28)*D2R;const azr=az*D2R;
+  return[Math.cos(alt)*Math.sin(azr),Math.cos(alt)*Math.cos(azr),Math.sin(alt)]}
 function buildProjs(W,H){
   if(S.mode==='ana')return[stereo(S.anaFit.f,S.anaFit.half,{x:0,y:0,w:W,h:H})];
   if(S.mode==='star')return[stereo(viewDirENU(),58,{x:0,y:0,w:W,h:H})];
