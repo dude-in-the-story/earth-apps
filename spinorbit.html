@@ -2,20 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#04060c">
 <title>Spin &amp; Orbit · Analemma, 24-Hour Sun &amp; Star Trails</title>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#04060c;--card:#0b1020;--line:#1b2442;--txt:#e9eef9;--dim:#8f9abb;--sun:#ffcc55;--pin:#ff4f7b;--teal:#7fe3c6}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--txt);font-family:'Space Grotesk',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{touch-action:pan-x pan-y;overscroll-behavior:none;margin:0;background:var(--bg);color:var(--txt);font-family:'Space Grotesk',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 main{max-width:1400px;margin:0 auto;padding:12px 12px 28px;display:grid;gap:10px}
 header{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 header a{color:var(--dim);text-decoration:none;font-size:14px}
 h1{margin:2px 0 0;font-size:22px;letter-spacing:-.02em}
 .row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;align-items:center}
 .row::-webkit-scrollbar{display:none}
+select{font:inherit;font-size:16px;color:var(--txt);background:#131a32;border:1px solid var(--sun);border-radius:12px;padding:8px 12px;max-width:100%;flex:1;min-width:0}
 button{font:inherit;font-size:14px;color:var(--txt);background:#131a32;border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;white-space:nowrap}
 button.on{background:var(--sun);color:#1a1200;border-color:var(--sun);font-weight:700}
 button.tog.on{background:#163a33;color:var(--teal);border-color:var(--teal)}
@@ -170,7 +171,16 @@ const STARS=[];
 /* ---------- state ---------- */
 const LOCS={la:{n:'Los Angeles',lat:34.05,lon:-118.24},oslo:{n:'Oslo',lat:59.91,lon:10.75},quito:{n:'Quito (equator)',lat:-0.18,lon:-78.47},sydney:{n:'Sydney',lat:-33.87,lon:151.21},
   mcm:{n:'McMurdo',lat:-77.85,lon:166.67},sp:{n:'South Pole',lat:-89.99,lon:0},ac:{n:'Antarctic Circle',lat:-66.56,lon:140},sval:{n:'Svalbard',lat:78.22,lon:15.65},np:{n:'North Pole',lat:89.99,lon:0}};
-const MODES={ana:{locs:['la','oslo','quito','sydney'],def:'la',view:0},mid:{locs:['mcm','sp','ac','sval','la'],def:'mcm',view:1},star:{locs:['la','sydney','quito','np'],def:'la',view:1}};
+LOCS.quito.n='Equator (Quito)';LOCS.tokyo={n:'Tokyo (Sydney’s northern twin)',lat:35.68,lon:139.69};
+const CITIES=[['Anchorage',61.22,-149.9],['Auckland',-36.85,174.76],['Bangkok',13.76,100.5],['Beijing',39.9,116.4],['Berlin',52.52,13.4],['Buenos Aires',-34.6,-58.38],
+['Cairo',30.04,31.24],['Cape Town',-33.92,18.42],['Chicago',41.88,-87.63],['Delhi',28.61,77.21],['Dubai',25.2,55.27],['Hong Kong',22.32,114.17],['Honolulu',21.31,-157.86],
+['Istanbul',41.01,28.98],['Jakarta',-6.21,106.85],['Johannesburg',-26.2,28.05],['Lagos',6.52,3.38],['Lima',-12.05,-77.04],['London',51.51,-0.13],['Madrid',40.42,-3.7],
+['Mexico City',19.43,-99.13],['Moscow',55.76,37.62],['Mumbai',19.08,72.88],['Nairobi',-1.29,36.82],['New York',40.71,-74.01],['Paris',48.86,2.35],['Reykjavik',64.15,-21.94],
+['Rio de Janeiro',-22.91,-43.17],['Rome',41.9,12.5],['Santiago',-33.45,-70.67],['São Paulo',-23.55,-46.63],['Seattle',47.61,-122.33],['Seoul',37.57,126.98],
+['Singapore',1.35,103.82],['Stockholm',59.33,18.07],['Toronto',43.65,-79.38],['Tromsø',69.65,18.96],['Ushuaia',-54.8,-68.3],['Vancouver',49.28,-123.12]];
+for(const c of CITIES)LOCS['c_'+c[0]]={n:c[0],lat:c[1],lon:c[2]};
+const FEATURED=['np','sp','quito','la','sydney','tokyo'];
+const MODES={ana:{extra:['oslo'],def:'la',view:0},mid:{extra:['mcm','ac','sval'],def:'mcm',view:1},star:{extra:[],def:'la',view:1}};
 const DATES={dec:{n:'Dec solstice',y:2026,m:12,d:21},mar:{n:'Mar equinox',y:2027,m:3,d:20},jun:{n:'Jun solstice',y:2027,m:6,d:21}};
 const S={mode:'ana',loc:'la',playing:true,speed:1,view:0,k:0,
   cam:[{yaw:-2.3,pitch:0.55,zoom:1},{yaw:2.2,pitch:0.3,zoom:1}],
@@ -209,7 +219,10 @@ function group(label,items,cur,onPick,cls=''){
   return row}
 function renderOpts(){
   const o=$('#opts');o.innerHTML='';const m=S.mode;
-  o.appendChild(group('Where',MODES[m].locs.map(k=>[k,LOCS[k].n]),k=>k===S.loc,k=>S.loc=k));
+  {const row=document.createElement('div');row.className='row';row.innerHTML='<span class="lab">Where</span>';
+   const sel=document.createElement('select');const og=(t,keys)=>`<optgroup label="${t}">`+keys.map(k=>`<option value="${k}"${k===S.loc?' selected':''}>${LOCS[k].n}</option>`).join('')+'</optgroup>';
+   sel.innerHTML=og('Quick picks',FEATURED)+(MODES[m].extra.length?og('Good for this one',MODES[m].extra):'')+og('World cities',CITIES.map(c=>'c_'+c[0]));
+   sel.onchange=()=>{S.loc=sel.value;renderOpts();resetRun()};row.appendChild(sel);o.appendChild(row)}
   if(m==='ana'){
     o.appendChild(group('Photo at',[[9,'9 AM'],[12,'Noon'],[15,'3 PM']],k=>k===S.clock,k=>S.clock=k));
     o.appendChild(group('Causes',[['tilt','Axial tilt'],['ell','Elliptical orbit']],k=>S[k],k=>S[k]=!S[k],'tog'));
@@ -490,6 +503,11 @@ spC.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=
 const up=e=>{ptrs.delete(e.pointerId);pinch=0};spC.addEventListener('pointerup',up);spC.addEventListener('pointercancel',up);
 spC.addEventListener('wheel',e=>{e.preventDefault();const cam=S.cam[S.view];cam.zoom=clamp(cam.zoom*Math.exp(-e.deltaY*0.0012),0.4,4)},{passive:false});
 
+// no page zoom outside the space view (iOS ignores user-scalable)
+for(const ev of['gesturestart','gesturechange'])document.addEventListener(ev,e=>{if(e.target!==spC)e.preventDefault()},{passive:false});
+let lastTap=0;document.addEventListener('touchend',e=>{const t=Date.now();if(t-lastTap<300&&e.target!==spC&&!e.target.closest('select'))e.preventDefault();lastTap=t},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.target!==spC)e.preventDefault()},{passive:false});
+spC.addEventListener('gesturestart',e=>e.preventDefault());
 setMode('ana');requestAnimationFrame(frame);
 </script>
 </body>
