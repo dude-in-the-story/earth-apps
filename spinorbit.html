@@ -160,7 +160,7 @@ const STARS=[];
 (function(){
   const COLS=['255,255,255','205,220,255','255,232,200','255,205,165','190,210,255'];
   const mk=(ra,dec,mag,label,ci)=>{const a=ra*D2R,b=dec*D2R;
-    STARS.push({w:eqToEcl([Math.cos(b)*Math.cos(a),Math.cos(b)*Math.sin(a),Math.sin(b)],EPS0*D2R),mag,label,col:COLS[ci%5],prev:null,
+    const ev=[Math.cos(b)*Math.cos(a),Math.cos(b)*Math.sin(a),Math.sin(b)];STARS.push({q:ev,w:eqToEcl([Math.cos(b)*Math.cos(a),Math.cos(b)*Math.sin(a),Math.sin(b)],EPS0*D2R),mag,label,col:COLS[ci%5],prev:null,
       a:clamp(1-(mag+1.5)/8.5,0.12,1),r:Math.max(0.55,2.5-0.38*mag)})};
   BRIGHT.forEach((s,i)=>mk(s[1]*15,s[2],s[3],s[4],i*7));
   let seed=1234567;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -223,20 +223,33 @@ function renderOpts(){
   {const row=document.createElement('div');row.className='row';row.innerHTML='<span class="lab">Where</span>';
    const sel=document.createElement('select');const og=(t,keys)=>`<optgroup label="${t}">`+keys.map(k=>`<option value="${k}"${k===S.loc?' selected':''}>${LOCS[k].n}</option>`).join('')+'</optgroup>';
    sel.innerHTML=og('Quick picks',FEATURED)+(MODES[m].extra.length?og('Good for this one',MODES[m].extra):'')+og('World cities',CITIES.map(c=>'c_'+c[0]));
-   sel.onchange=()=>{S.loc=sel.value;renderOpts();resetRun()};row.appendChild(sel);o.appendChild(row)}
+   if(m==='star'&&S.loc==='custom')sel.insertAdjacentHTML('afterbegin',`<option value="custom" selected>${LOCS.custom.n}</option>`);
+   sel.onchange=()=>{S.loc=sel.value;renderOpts();if(m!=='star')resetRun()};row.appendChild(sel);o.appendChild(row)}
   if(m==='ana'){
     o.appendChild(group('Photo at',[[9,'9 AM'],[12,'Noon'],[15,'3 PM']],k=>k===S.clock,k=>S.clock=k));
     o.appendChild(group('Causes',[['tilt','Axial tilt'],['ell','Elliptical orbit']],k=>S[k],k=>S[k]=!S[k],'tog'));
   }else if(m==='mid'){
     o.appendChild(group('Date',Object.keys(DATES).map(k=>[k,DATES[k].n]),k=>k===S.date,k=>S.date=k));
   }else{
-    o.appendChild(group('Face',[['n','N'],['e','E'],['s','S'],['w','W'],['up','Straight up']],k=>k===S.face,k=>S.face=k));
+    const lr=document.createElement('div');lr.className='play';const la=L().lat;
+    lr.innerHTML=`<span class="lab">Latitude</span><span class="sp" style="text-align:left">S</span><input type="range" id="latr" min="-89.9" max="89.9" step="0.1" value="${la}"><span class="sp" style="text-align:left">N</span><span class="sp" id="latv" style="min-width:58px">${Math.abs(la).toFixed(1)}°${la>=0?'N':'S'}</span>`;
+    o.appendChild(lr);
+    lr.querySelector('#latr').oninput=e=>{const v=+e.target.value,base=L();
+      LOCS.custom={n:`Latitude ${Math.abs(v).toFixed(1)}°${v>=0?'N':'S'}`,lat:v,lon:base.lon};S.loc='custom';
+      $('#latv').textContent=`${Math.abs(v).toFixed(1)}°${v>=0?'N':'S'}`;
+      const sel=o.querySelector('select');let opt=sel.querySelector('option[value=custom]');
+      if(!opt){sel.insertAdjacentHTML('afterbegin','<option value="custom"></option>');opt=sel.querySelector('option[value=custom]')}
+      opt.textContent=LOCS.custom.n;sel.value='custom'};
+    const fr=document.createElement('div');fr.className='row';fr.innerHTML='<span class="lab">Face</span>';
+    for(const[k,t]of[['n','N'],['e','E'],['s','S'],['w','W'],['up','Straight up']]){const b=document.createElement('button');b.textContent=t;
+      if(k===S.face)b.classList.add('on');b.onclick=()=>{S.face=k;fr.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};fr.appendChild(b)}
+    o.appendChild(fr);
   }
 }
 const STORY={
  ana:['Why the Sun draws a figure 8',"Shoot the Sun at the same clock time every day for a year. Earth's axis keeps pointing the same way in space while we circle the Sun, so for half the orbit your hemisphere leans sunward and the Sun climbs (up/down). The orbit is also an ellipse: we move fastest in early January, so the Sun runs ahead of or behind the clock (side to side). Switch the causes off and watch the 8 collapse.",'Left: each day is one frozen snapshot of the spinning Earth at photo time, painted in that month’s color.'],
  mid:['Why Antarctica gets a 24-hour Sun',"The axis doesn't swing around as we orbit. It stays aimed at the same spot in space. In December that leaves the south end leaning toward the Sun, so the pink circle you ride on every spin never crosses into the night side. Same tilt, other side of the orbit in June: the pole leans away and it's 24 hours of night.",'Tip: switch to Orbit view to see where Earth is in its year, or try the June solstice.'],
- star:['Why stars draw circles',"Stars are so far away that crossing Earth's whole orbit barely shifts them. So as Earth spins, every star sweeps around the single point the axis aims at, 15° per hour. Polaris sits within a degree of that point, which is why it barely moves. Face east and the same circles look like straight slanted streaks.",'Left: the axis line runs off toward Polaris. In the southern sky it points at empty space near faint σ Octantis. Face E or W for slanted streaks, or the far horizon for arcs bending the other way.']};
+ star:['Why stars draw circles',"Stars are so far away that crossing Earth's whole orbit barely shifts them. So as Earth spins, every star sweeps around the single point the axis aims at, 15° per hour. Polaris sits within a degree of that point, which is why it barely moves. Face east and the same circles look like straight slanted streaks.",'Drag the latitude slider while it plays: the celestial pole sinks toward the horizon as you head for the equator, then the other pole rises as you cross it. Trails show the last 4 hours of spin.']};
 function renderStory(){const s=STORY[S.mode];$('#story').innerHTML=`<h2>${s[0]}</h2><p>${s[1]}</p><small>${s[2]}</small>`}
 
 /* ---------- canvases ---------- */
@@ -414,23 +427,24 @@ function drawSunDisc(ctx,P,sv){const p=P.project(sv);if(!p)return;const r=Math.m
   if(sv[2]<-0.005){ctx.strokeStyle='rgba(255,204,85,.6)';ctx.setLineDash([3*DPR,3*DPR]);ctx.lineWidth=1.3*DPR;ctx.beginPath();ctx.arc(p[0],p[1],r,0,TAU);ctx.stroke();ctx.setLineDash([]);return}
   const g=skX.createRadialGradient(p[0],p[1],0,p[0],p[1],r*3.5);g.addColorStop(0,'rgba(255,250,225,.95)');g.addColorStop(.3,'rgba(255,215,120,.45)');g.addColorStop(1,'rgba(255,190,60,0)');
   ctx.fillStyle=g;ctx.beginPath();ctx.arc(p[0],p[1],r*3.5,0,TAU);ctx.fill();ctx.fillStyle='#fffbe6';ctx.beginPath();ctx.arc(p[0],p[1],r,0,TAU);ctx.fill()}
-const trC=document.createElement('canvas'),trX=trC.getContext('2d');
+const TRAIL_H=4;
 function drawSky(){
-  const resized=fit(skC);const W=skC.width,H=skC.height,ctx=skX,loc=L(),eps=epsR(),projs=buildProjs(W,H),sv=S.sunV,sAlt=altOf(sv);
+  const resized=fit(skC);const W=skC.width,H=skC.height,ctx=skX,loc=L(),eps=epsR(),projs=buildProjs(W,H),sv=S.mode==='star'?[0,0,-1]:S.sunV,sAlt=altOf(sv);
   ctx.fillStyle='#0b1020';ctx.fillRect(0,0,W,H);
   renderSky(ctx,W,H,projs,sv,loc.lat<-60||loc.lat>75);
   for(const P of projs)if(P.Rd){ctx.strokeStyle='#0b1020';ctx.lineWidth=5*DPR;ctx.beginPath();ctx.arc(P.cx,P.cy,P.Rd+2.5*DPR,0,TAU);ctx.stroke()}
   const starVis=1-sstep(-15,-4,sAlt);
-  // star trails
-  if(S.mode==='star'){
-    if(trC.width!==W||trC.height!==H||resized||S.clearTrails){trC.width=W;trC.height=H;S.clearTrails=false;for(const s of STARS)s.prev=null}
-    const P=projs[0];trX.globalCompositeOperation='lighter';trX.lineCap='round';
-    for(const s of STARS){const v=toENU(s.w,S.d,loc,eps),p=v[2]>-0.01?P.project(v):null;
-      if(p&&s.prev&&starVis>0.02&&S.playing){const dj=Math.hypot(p[0]-s.prev[0],p[1]-s.prev[1]);
-        if(dj<60*DPR&&dj>0.01){trX.strokeStyle=`rgba(${s.col},${s.a*starVis*0.6})`;trX.lineWidth=Math.max(0.7,s.r*0.75)*DPR;trX.beginPath();trX.moveTo(s.prev[0],s.prev[1]);trX.lineTo(p[0],p[1]);trX.stroke()}}
-      if(p&&(!s.prev||S.playing))s.prev=p;if(!p)s.prev=null}
-    ctx.drawImage(trC,0,0);
-  }
+  // star trails: recomputed every frame for the current latitude, so the slider is live
+  if(S.mode==='star'){const P=projs[0],win=Math.min(S.d-S.tStart,TRAIL_H/24);
+    if(win>1e-4){const f=loc.lat*D2R,cf=Math.cos(f),sf=Math.sin(f),l0=gmst(S.d)+loc.lon*D2R,span=win*360.98564736629*D2R;
+      ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';ctx.lineJoin='round';
+      for(const s of STARS){const q=s.q,n=s.mag<3.5?28:12;let pen=false,prev=null;ctx.beginPath();
+        for(let k=0;k<=n;k++){const a=-(l0-span*(1-k/n)),c=Math.cos(a),sn=Math.sin(a),p0=q[0]*c-q[1]*sn,p1=q[0]*sn+q[1]*c;
+          const u=cf*p0+sf*q[2];if(u<-0.005){pen=false;continue}
+          const p=P.project([p1,-sf*p0+cf*q[2],u]);if(!p){pen=false;continue}
+          if(pen&&Math.hypot(p[0]-prev[0],p[1]-prev[1])<W*0.25)ctx.lineTo(p[0],p[1]);else ctx.moveTo(p[0],p[1]);pen=true;prev=p}
+        ctx.strokeStyle=`rgba(${s.col},${s.a*0.6})`;ctx.lineWidth=Math.max(0.7,s.r*0.75)*DPR;ctx.stroke()}
+      ctx.restore()}}
   // stars (current positions)
   if(starVis>0.01)for(const P of projs){const R=P.rect;
     for(const s of STARS){const v=toENU(s.w,S.d,loc,eps);if(v[2]<0)continue;const p=P.project(v);if(!p||p[1]<R.y||p[1]>R.y+R.h||p[0]<R.x||p[0]>R.x+R.w)continue;
@@ -452,7 +466,7 @@ function drawSky(){
     ctx.strokeStyle='rgba(255,204,85,.9)';ctx.lineWidth=2*DPR;for(const P of projs)polyline(ctx,P,S.trail.map(t=>t.v),W*0.4);
     label(ctx,'PANORAMA · stretched ↕ to fit',12*DPR,projs[0].rect.y-7*DPR,'rgba(143,154,187,1)',10);
     label(ctx,'ALL-SKY · looking straight up',12*DPR,projs[1].rect.y-2*DPR,'rgba(143,154,187,1)',10);}
-  for(const P of projs)drawSunDisc(ctx,P,sv);
+  if(S.mode!=='star')for(const P of projs)drawSunDisc(ctx,P,sv);
   if(S.mode==='ana'){const p=projs[0].project(sv);if(p){const dt=fromD(S.d+loc.lon/360);
     label(ctx,MON[dt.getUTCMonth()]+' '+dt.getUTCDate(),p[0]+12*DPR,p[1]-10*DPR,'#fff',12)}}
 }
@@ -468,7 +482,7 @@ function updateRead(){
     const dl=c<=-1?24:c>=1?0:2*Math.acos(c)*R2D/15;
     h=`<b>${date} · ${hm(lt)}</b> local solar time<br>Sun altitude ${alt.toFixed(1)}° ${alt>-0.83?'☀ up':'· down'}<br>${dl>=24?'Daylight today: 24 h. It never sets.':dl<=0?'Polar night: the Sun never rises today.':'Daylight today: '+Math.floor(dl)+' h '+Math.round((dl%1)*60)+' m'}`}
   else{const el=(S.d-S.tStart)*24;
-    h=`<b>${date} · ${hm(lt)}</b> local solar time<br>Exposure ${Math.floor(el)} h ${String(Math.floor((el%1)*60)).padStart(2,'0')} m · Earth turned ${(el*15.041).toFixed(0)}°<br>Sun ${alt.toFixed(0)}° ${S.dawn?'· dawn. Exposure over, hit ▶ for a new night':alt<-15?'· full dark':alt<-6?'· twilight':'· too bright for stars'}`}
+    h=`<b>${loc.n}</b> · ${Math.abs(loc.lat).toFixed(1)}°${loc.lat>=0?'N':'S'} · ${hm(lt)} local<br>Trails show the last ${Math.min(el,TRAIL_H).toFixed(1)} h · 15° of spin per hour<br><span style="opacity:.7">Sky kept dark so stars show 24/7 (real Sun: ${alt.toFixed(0)}°)</span>`}
   $('#read').innerHTML=h;
   $('#skytag').innerHTML=`<b>Your view</b> · ${loc.n}`;
 }
@@ -479,7 +493,7 @@ function capture(d){const loc=L(),st=sunState(d,eccV()),v=toENU(st.dir,d,loc,eps
 function advance(dt){const sp=S.speed;
   if(S.mode==='ana'){S.dayF+=dt*30*sp;const n=Math.floor(S.dayF);while(S.lastDay<n){S.lastDay++;capture(S.d0+S.lastDay)}S.d=S.d0+n}
   else if(S.mode==='mid')S.d+=dt*2*sp/24;
-  else{S.d+=dt*sp/24;if(S.d-S.tStart>1/24&&altOf(S.sunV)>-7){S.playing=false;$('#playb').textContent='▶';S.dawn=true}}}
+  else S.d+=dt*sp/24}
 function compute(){S.st=sunState(S.d,eccV());S.sunV=toENU(S.st.dir,S.d,L(),epsR());
   if(S.mode==='mid'){const tr=S.trail,last=tr[tr.length-1];if(!last||dot(last.v,S.sunV)<0.99999)tr.push({v:S.sunV,d:S.d});while(tr.length&&tr[0].d<S.d-1.02)tr.shift()}}
 let last=performance.now(),lastRead=0;
