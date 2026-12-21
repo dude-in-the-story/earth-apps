@@ -60,8 +60,8 @@ canvas{display:block;width:100%;height:100%}
 <div class="stage">
   <div class="card panel">
     <canvas id="space"></canvas>
-    <div class="tag"><b>Space</b><span class="sub"> · Sun fixed, Earth orbits &amp; spins</span></div>
-    <div class="viewbtn"><button data-v="0">Orbit</button><button data-v="1">Close-up</button></div>
+    <div class="tag"><b id="spt">Space</b><span class="sub" id="sps"> · Sun fixed</span></div>
+    <div class="viewbtn"><button data-v="0">Orbit</button><button data-v="1">Close-up</button><button id="geob" class="tog">Earth fixed</button></div>
     <div class="hint">Drag to rotate · pinch/scroll to zoom · sizes not to scale</div>
   </div>
   <div class="card panel">
@@ -209,7 +209,7 @@ function resetRun(){
 function setMode(m){S.mode=m;S.loc=MODES[m].def;S.view=MODES[m].view;S.tilt=S.ell=true;S.clock=12;S.date='dec';S.face=LOCS[MODES[m].def].lat>=0?'n':'s';
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
   renderOpts();renderStory();resetRun();syncView();}
-function syncView(){document.querySelectorAll('.viewbtn button').forEach(b=>b.classList.toggle('on',+b.dataset.v===S.view))}
+function syncView(){document.querySelectorAll('.viewbtn button[data-v]').forEach(b=>b.classList.toggle('on',+b.dataset.v===S.view))}
 
 /* ---------- options UI ---------- */
 function group(label,items,cur,onPick,cls=''){
@@ -260,8 +260,12 @@ function fit(cv){const r=cv.getBoundingClientRect();DPR=Math.min(2,window.device
   if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;return true}return false}
 
 /* ---------- left: space view ---------- */
+const toBody=(v,d,eps)=>rotZ(eclToEq(v,eps),-gmst(d));
+let XF={geo:false,P:p=>p,R:v=>v};
+function setXF(){const E=S.st.earth,d=S.d,eps=epsR();
+  XF=S.geo?{geo:true,P:p=>toBody(sub(p,E),d,eps),R:v=>toBody(v,d,eps)}:{geo:false,P:p=>p,R:v=>v}}
 function makeCam(W,H){
-  const E=S.st.earth,k=sstep(0,1,S.k),ea=Math.atan2(E[1],E[0]),c0=S.cam[0],c1=S.cam[1];
+  const E=S.geo?[0,0,0]:S.st.earth,k=sstep(0,1,S.k),ea=S.geo?0:Math.atan2(E[1],E[0]),c0=S.cam[0],c1=S.cam[1];
   const y1=c1.yaw+ea,dy=wrap180((y1-c0.yaw)*R2D)*D2R,yaw=c0.yaw+dy*k,pitch=lerp(c0.pitch,c1.pitch,k);
   const dist=Math.exp(lerp(Math.log(3.0/c0.zoom),Math.log(0.5/c1.zoom),k));
   const target=[E[0]*k,E[1]*k,0];
@@ -269,10 +273,11 @@ function makeCam(W,H){
   const fwd=norm(sub(target,pos)),right=norm(cross(fwd,[0,0,1])),up=cross(right,fwd);
   const f=Math.min(W,H)*1.05,cx=W/2,cy=H/2;
   return{pos,fwd,right,up,f,cx,cy,W,H,
-    proj(P){const r=sub(P,pos),z=dot(r,fwd);if(z<1e-3)return null;return[cx+f*dot(r,right)/z,cy-f*dot(r,up)/z,z]},
-    projDir(d){const z=dot(d,fwd);if(z<0.02)return null;return[cx+f*dot(d,right)/z,cy-f*dot(d,up)/z]}};
+    proj(P){return this.projG(XF.P(P))},
+    projG(P){const r=sub(P,pos),z=dot(r,fwd);if(z<1e-3)return null;return[cx+f*dot(r,right)/z,cy-f*dot(r,up)/z,z]},
+    projDir(d){d=XF.R(d);const z=dot(d,fwd);if(z<0.02)return null;return[cx+f*dot(d,right)/z,cy-f*dot(d,up)/z]}};
 }
-function occluded(cam,C,P){const d=sub(P,cam.pos),l=len(d),dir=mul(d,1/l),oc=sub(cam.pos,C),b=dot(oc,dir),c=dot(oc,oc)-RE*RE,disc=b*b-c;
+function occluded(cam,C,P){C=XF.P(C);P=XF.P(P);const d=sub(P,cam.pos),l=len(d),dir=mul(d,1/l),oc=sub(cam.pos,C),b=dot(oc,dir),c=dot(oc,oc)-RE*RE,disc=b*b-c;
   if(disc<0)return false;const t=-b-Math.sqrt(disc);return t>0&&t<l-RE*0.02}
 function seg3(ctx,cam,C,A,B,n,style,w,dash){
   ctx.strokeStyle=style;ctx.lineWidth=w*DPR;ctx.setLineDash(dash?dash.map(x=>x*DPR):[]);ctx.beginPath();let pen=false;
@@ -282,11 +287,11 @@ function seg3(ctx,cam,C,A,B,n,style,w,dash){
   ctx.stroke();ctx.setLineDash([])}
 const eOff=document.createElement('canvas'),eCtx=eOff.getContext('2d');let eImg=null;
 function drawEarth(ctx,cam,C){
-  const pc=cam.proj(C);if(!pc)return;const dist=len(sub(C,cam.pos));if(dist<RE*1.05)return;
+  const pc=cam.proj(C);if(!pc)return;const sd=XF.R(norm(mul(C,-1)));C=XF.P(C);const dist=len(sub(C,cam.pos));if(dist<RE*1.05)return;
   const rpx=cam.f*RE/Math.sqrt(dist*dist-RE*RE),box=rpx*2.12,N=Math.max(8,Math.min(300,Math.ceil(box)));
   if(eOff.width!==N){eOff.width=eOff.height=N;eImg=eCtx.createImageData(N,N)}
   const data=eImg.data;data.fill(0);
-  const bx=pc[0]-box/2,by=pc[1]-box/2,sd=norm(mul(C,-1)),eps=epsR(),ce=Math.cos(eps),se=Math.sin(eps),g=gmst(S.d),cg=Math.cos(g),sg=Math.sin(g);
+  const bx=pc[0]-box/2,by=pc[1]-box/2,eps=XF.geo?0:epsR(),ce=Math.cos(eps),se=Math.sin(eps),g=XF.geo?0:gmst(S.d),cg=Math.cos(g),sg=Math.sin(g);
   const oc=sub(cam.pos,C),occ=dot(oc,oc)-RE*RE,F=cam.fwd,Rt=cam.right,U=cam.up;
   const obsLat=L().lat,showC=S.mode!=='ana';
   for(let j=0;j<N;j++){const Y=(cam.cy-(by+(j+.5)*box/N))/cam.f;
@@ -318,14 +323,21 @@ function drawSunBody(ctx,cam){
 }
 function label(ctx,t,x,y,col,size=11,align='left'){ctx.font=`500 ${size*DPR}px 'Space Grotesk',system-ui,sans-serif`;ctx.textAlign=align;ctx.fillStyle=col;ctx.fillText(t,x,y)}
 function drawSpace(){
-  fit(spC);const W=spC.width,H=spC.height,ctx=spX,cam=makeCam(W,H),k=sstep(0,1,S.k),C=S.st.earth,loc=L(),eps=epsR();
+  fit(spC);setXF();const W=spC.width,H=spC.height,ctx=spX,cam=makeCam(W,H),k=sstep(0,1,S.k),C=S.st.earth,loc=L(),eps=epsR();
   ctx.fillStyle='#04060c';ctx.fillRect(0,0,W,H);
   // stars at infinity
   for(const s of STARS){const p=cam.projDir(s.w);if(!p||p[0]<0||p[1]<0||p[0]>W||p[1]>H)continue;
     ctx.fillStyle=`rgba(${s.col},${s.a*0.75})`;const r=s.r*0.8*DPR;ctx.fillRect(p[0]-r/2,p[1]-r/2,r,r);
     if(s.label==='Polaris'){label(ctx,'Polaris',p[0]+5*DPR,p[1]-4*DPR,'rgba(200,215,255,.8)',10)}}
+  const e=eccV();
+  if(S.geo){ // Earth-centered: draw the Sun's path through the last 2 days, as seen from a fixed Earth
+    ctx.strokeStyle='rgba(255,204,85,.5)';ctx.lineWidth=1.3*DPR;ctx.beginPath();let pen=false;
+    for(let i=0;i<=160;i++){const t=S.d-2+i*2.1/160,st=sunState(t,e),p=cam.projG(toBody(mul(st.dir,st.r),t,eps));if(!p){pen=false;continue}
+      if(pen)ctx.lineTo(p[0],p[1]);else ctx.moveTo(p[0],p[1]);pen=true}ctx.stroke();
+    if(S.mode==='ana')for(const q of S.pts){const p=cam.projG(q.sb);if(!p)continue;ctx.fillStyle=`hsl(${q.m*30},85%,62%)`;ctx.beginPath();ctx.arc(p[0],p[1],2*DPR,0,TAU);ctx.fill()}
+  }else{
   // orbit
-  const e=eccV();ctx.strokeStyle=`rgba(127,227,198,${0.25+0.25*(1-k)})`;ctx.lineWidth=1.2*DPR;ctx.beginPath();let pen=false;
+  ctx.strokeStyle=`rgba(127,227,198,${0.25+0.25*(1-k)})`;ctx.lineWidth=1.2*DPR;ctx.beginPath();let pen=false;
   for(let i=0;i<=180;i++){const st=sunState(S.d+i*365.25/180,e),p=cam.proj(st.earth);if(!p){pen=false;continue}
     if(pen)ctx.lineTo(p[0],p[1]);else ctx.moveTo(p[0],p[1]);pen=true}ctx.stroke();
   if(k<0.9){for(const[key,nm]of[['dec','Dec'],['mar','Mar'],['jun','Jun'],['sep','Sep']]){
@@ -334,6 +346,7 @@ function drawSpace(){
     label(ctx,nm,p[0]+6*DPR,p[1]+12*DPR,`rgba(160,235,210,${0.8*(1-k)})`,10)}}
   // captured days (analemma)
   if(S.mode==='ana')for(const q of S.pts){const p=cam.proj(q.e);if(!p)continue;ctx.fillStyle=`hsl(${q.m*30},85%,62%)`;ctx.beginPath();ctx.arc(p[0],p[1],1.8*DPR,0,TAU);ctx.fill()}
+  }
   // sun & earth depth-sorted
   const ps=cam.proj([0,0,0]),pe=cam.proj(C);
   if(ps&&pe&&pe[2]<ps[2]){drawSunBody(ctx,cam);drawEarth(ctx,cam,C)}else{drawEarth(ctx,cam,C);drawSunBody(ctx,cam)}
@@ -355,7 +368,7 @@ function drawSpace(){
     if(vis&&k>0.3)label(ctx,'YOU',pp[0]+8*DPR,pp[1]-6*DPR,'#ff8fab',11);ctx.globalAlpha=1}
   // sun direction marker when off-screen
   if(k>0.5&&(!ps||ps[0]<0||ps[0]>W||ps[1]<0||ps[1]>H)){
-    const sdir=norm(sub([0,0,0],cam.pos)),x=dot(sdir,cam.right),y=dot(sdir,cam.up),z=dot(sdir,cam.fwd);
+    const sdir=norm(sub(XF.P([0,0,0]),cam.pos)),x=dot(sdir,cam.right),y=dot(sdir,cam.up),z=dot(sdir,cam.fwd);
     let a=Math.atan2(-y,x);const rx=W/2-30*DPR,ry=H/2-34*DPR,px=W/2+Math.cos(a)*rx,py=H/2+Math.sin(a)*ry;
     label(ctx,z<0?'☀ Sun (behind you)':'☀ Sun',clamp(px,40*DPR,W-40*DPR),clamp(py,40*DPR,H-24*DPR),'#ffcc55',12,'center')}
 }
@@ -489,7 +502,7 @@ function updateRead(){
 
 /* ---------- loop ---------- */
 function capture(d){const loc=L(),st=sunState(d,eccV()),v=toENU(st.dir,d,loc,epsR()),dt=fromD(d+loc.lon/360);
-  S.pts.push({v,e:st.earth,m:dt.getUTCMonth(),dom:dt.getUTCDate()});if(S.pts.length>366)S.pts.shift()}
+  S.pts.push({v,e:st.earth,sb:toBody(mul(st.dir,st.r),d,epsR()),m:dt.getUTCMonth(),dom:dt.getUTCDate()});if(S.pts.length>366)S.pts.shift()}
 function advance(dt){const sp=S.speed;
   if(S.mode==='ana'){S.dayF+=dt*30*sp;const n=Math.floor(S.dayF);while(S.lastDay<n){S.lastDay++;capture(S.d0+S.lastDay)}S.d=S.d0+n}
   else if(S.mode==='mid')S.d+=dt*2*sp/24;
@@ -504,7 +517,9 @@ function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
 
 /* ---------- input ---------- */
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
-document.querySelectorAll('.viewbtn button').forEach(b=>b.onclick=()=>{S.view=+b.dataset.v;syncView()});
+document.querySelectorAll('.viewbtn button[data-v]').forEach(b=>b.onclick=()=>{S.view=+b.dataset.v;syncView()});
+$('#geob').onclick=()=>{S.geo=!S.geo;$('#geob').classList.toggle('on',S.geo);
+  $('#spt').textContent=S.geo?'Earth-centered':'Space';$('#sps').textContent=S.geo?' · Earth locked':' · Sun fixed'};
 $('#playb').onclick=()=>{if(S.dawn){resetRun();return}S.playing=!S.playing;$('#playb').textContent=S.playing?'❚❚':'▶'};
 $('#restart').onclick=()=>resetRun();
 $('#speed').oninput=e=>{S.speed=Math.pow(2,+e.target.value);$('#spv').textContent=(S.speed<1?S.speed.toFixed(2):S.speed.toFixed(1)).replace(/\.0+$/,'')+'×'};
