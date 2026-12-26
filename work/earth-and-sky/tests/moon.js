@@ -1,0 +1,7 @@
+(()=>{const e=__es,A=Astronomy,o={};e.S.live=false;e.subject('moon');let wa=0,wr=0,n=0,cnt=0,miss=0;
+for(const p of e.ALL)for(const y of[1905,1969,2026,2095])for(const d of[10,100,172,291]){const ms=Date.UTC(y,0,1)+d*864e5+37e6;e.go(p,true);e.setT(ms);const q=e.sunRaw(ms),ob=new A.Observer(p.lat,p.lon,0),t=A.MakeTime(new Date(ms)),eq=A.Equator('Moon',t,ob,true,true),h=A.Horizon(t,ob,eq.ra,eq.dec);wa=Math.max(wa,Math.abs(h.altitude-e.altOf(e.body(q))));n++;
+ if(Math.abs(p.lat)<56)for(const x of e.riseSet().list){const r=A.SearchRiseSet('Moon',ob,x.rise?1:-1,A.MakeTime(new Date(x.ms-36e5)),.2);if(r){wr=Math.max(wr,Math.abs(+r.date-x.ms)/1000);cnt++}else miss++}}
+o.altErr=wa;o.riseErrSec=wr;o.n=[n,cnt,miss];let il=0;for(let i=0;i<60;i++){const ms=Date.UTC(2026,0,1)+i*6.3*864e5,q=e.sunRaw(ms);il=Math.max(il,Math.abs(e.litOf(q)-A.Illumination('Moon',new Date(ms)).phase_fraction))}o.litErr=il;
+e.go({n:'75',lat:75,lon:0,tz:'UTC'},true);e.setT(Date.UTC(2026,8,29,12));o.midnightMoon=JSON.stringify(e.riseSet());e.setT(Date.UTC(2026,8,27,12));o.next75=new Date(e.nextAll(true)).toISOString();
+const t0=performance.now();e.go(e.TOP[7],true);e.setT(Date.now());o.sval=new Date(e.nextAll(true)).toISOString();o.finderMs=performance.now()-t0;
+e.mode('day');let a=performance.now();for(let k=0;k<30;k++){e.S.t+=6e5;e.render(.016)}o.msDay=(performance.now()-a)/30;e.mode('year');a=performance.now();for(let k=0;k<30;k++){e.S.acc=(k%10)/10;e.render(.016)}o.msMonth=(performance.now()-a)/30;return JSON.stringify(o)})()

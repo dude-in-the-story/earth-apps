@@ -1,0 +1,167 @@
+# Earth and Sky spec
+
+Progress and next steps are in [STATUS.md](STATUS.md).
+
+Earth and Sky shows what is happening in space beside what you see from the ground, on the same date, at the same moment, from the same place.
+
+## Design
+
+The sky is the palette. The controls take their color from the sky being shown, so the whole app turns gold at sunset and near black at night.
+
+- **One time strip:** its color is the day’s real sky, dark to dawn to blue to dusk. In Year it runs through the months.
+- **Five colors with fixed jobs:** ink #060812 for space, amber #FFC857 for the Sun, ember #FF8A4C for a low Sun, pink #FF5D8F for you, ice #CFE3FF for orbits.
+- **Type:** the phone’s own system font, large, with steady-width numbers.
+- **One thing per place:** the place name sits in the sky, the time sits by Play, and everything else opens in a sheet.
+
+## The screen
+
+Two panes share one clock and one place. The space pane shows how things move, and the sky pane shows what that looks like from where you stand.
+
+In landscape or on a computer, space is on the left and your sky is on the right. On an upright phone, space is on top. The subject picker sits above, and date, play and the time strip sit below.
+
+- **Divider:** drag it to resize. Tap the full-screen button on either pane to fill the screen, and tap again to come back.
+- **Matching marks:** a line runs from you to the object in space, and the object has the same color in your sky. If it is below your horizon, the line goes dashed and the sky pane says so.
+- **Looking around:** drag and pinch work inside each pane. The page itself never zooms.
+- **First open:** Sun, Close-up, Los Angeles, right now, paused.
+- **After that:** it reopens where you left off, and the link holds the subject, place and time so a view can be shared.
+
+## What you can watch
+
+There are four subjects, plus eclipses. Changing the subject keeps the date, the place and the space view.
+
+| Watching | Orbit | Close-up | Your sky |
+| --- | --- | --- | --- |
+| Sun | Earth going around the Sun, axis always pointing the same way | Earth spinning, day side and night side, your latitude circled | The Sun’s path today, midnight sun, polar night, analemma |
+| Moon | Earth and Moon going around the Sun | The Moon’s tilted orbit around Earth | The Moon’s path today, its phase, 24-hour Moon |
+| Planets | Earth and the chosen planet on their orbits | The chosen planet and which side is lit | The planet among the stars, including when it appears to back up |
+| Stars | Earth’s orbit, with a line to the chosen star | Earth spinning, axis extended to the celestial pole | Star trails, plus the yearly star wobble in a magnified inset |
+
+Planets means the five you can see without a telescope: Mercury, Venus, Mars, Jupiter and Saturn.
+
+### Eclipses
+
+Eclipses opens a list to pick from: solar, lunar and selenelion. Each row says what you would see from your own place.
+
+- **Picking one** goes to a good spot to see it, with one tap to use your own place instead. The time strip then covers just the eclipse.
+- **Solar:** the space view shows the Moon’s shadow crossing the globe and the track of the deepest eclipse. The sky shows the bite, the ring or the corona.
+- **Lunar:** the space view shows the Moon crossing Earth’s shadow. The sky shows it darken and turn copper.
+- **Selenelion:** the eclipsed Moon and the Sun both above the horizon. The app finds the minutes and the place, and explains how bent light makes it possible.
+- **Sizes:** the Sun and Moon are enlarged by the same amount during a solar eclipse, so the shape of the bite is right.
+
+### The ground
+
+The ground takes its color from satellite imagery of the place, with water in the directions where there is water. Cities get a generic skyline, and hills are stand-ins. Rise and set times assume a clear horizon.
+
+## Controls and time
+
+Only these stay on screen. Everything else goes behind one More button.
+
+- **Space view:** Orbit or Close-up
+- **Where:** the place name opens a sheet with search, cities and a latitude slider. Tapping the globe also works.
+- **When:** the time strip, plus the date, which opens a sheet with exact date, time, equinoxes, solstices and Now
+- **Play:** play or pause, speed, and Day or Year
+- **Facing:** the compass in the sky pane opens N, E, S, W, Up and Auto, plus Level horizon or Fisheye. Level is the default.
+- **Explain:** the question mark says why the sky looks the way it does right now, and offers three guided views
+
+### Play has two modes
+
+- **Day:** time runs continuously, about 12 seconds per day at 1×. Use it for sunrise to sunset, midnight sun and star trails.
+- **Year:** each step jumps exactly one day, about 12 seconds per year at 1×. Use it for the analemma and the planets. For the Moon it covers one month, new Moon to new Moon. Without it, a year of play strobes through 365 nights.
+
+### Nothing resets
+
+Trails and paths are calculated from the current date, place and settings, not recorded as time plays. Changing any control redraws them immediately. Star trails in Spin & Orbit already work this way.
+
+### Behind More
+
+- Earth fixed: the same motion seen from a camera that rides and turns with the globe, off by default
+- What if: no tilt, or a perfectly round orbit, as on or off switches. No tilt slider.
+- Stars in daylight
+- How real is this: what is exact, what is drawn larger than life, and where the data comes from
+
+## Accuracy rules
+
+Everything is based on a globe, and no flat Earth data or model is used anywhere. The app opens on reality. Hypotheticals are welcome, as long as they start from the real globe, change one named thing and are labeled while on.
+
+Both panes draw from the same calculated positions, so they cannot disagree.
+
+- **Positions:** Astronomy Engine 2.1.19, the library Midnight Moon and Star Wobble already use, for the Sun, Moon and planets on the exact date.
+- **Date range:** 1900 to 2100.
+- **Horizon:** sunrise, sunset and “up all day” use the upper edge of the disc and include the atmosphere bending light, as almanacs do.
+- **Stars:** real stars at their real positions and brightness, about 3,200 of them. No filler stars.
+- **Earth’s map:** NASA satellite imagery, with city lights on the night side.
+- **Sizes and distances:** the space pane is compressed to fit a screen and says so. Angles, directions and timing are real.
+- **Star wobble:** magnified in its inset, with the true size printed beside it.
+
+### Hypotheticals
+
+- **Earth fixed** changes the camera, not the physics. Your sky looks exactly the same with it on or off.
+- **What if** changes the physics, so your sky changes too. The screen says “What if” the whole time, and one tap returns to reality.
+- **The math:** Astronomy Engine only knows the real Earth, so what-ifs use Spin & Orbit’s simpler orbit math on the same globe.
+
+### Checks before release
+
+| Check | Expected |
+| --- | --- |
+| Los Angeles, Dec 21, Sun at its highest | About 32.5° up, due south |
+| McMurdo, Dec 21 | Sun up all 24 hours |
+| North Pole, Dec 21 | Sun down all 24 hours |
+| 75°N, Sep 29, 2026 | Moon up all day, matching Midnight Moon |
+| Los Angeles, facing north | Polaris within 1° of 34° up |
+| Mars, mid-January to early April 2027 | Backs up against the stars, most opposite the Sun around Feb 19 or 20 |
+| Proxima Centauri wobble | Parallax 0.77″, aberration about 20.5″ |
+
+## What comes from each app
+
+Spin & Orbit is the starting point, since it already has both panes, the Orbit and Close-up toggle and live star trails.
+
+| App | What Earth and Sky takes | What stays behind |
+| --- | --- | --- |
+| Spin & Orbit | Two panes, space view toggle, places list, analemma, star trails, Earth fixed, the tilt and orbit switches | Three separate modes, random stars, rough continents |
+| Season Sky | Solstice and equinox shortcuts, tap the globe to pick a place, plain-English summary | Its own Sun and Moon math |
+| Midnight Moon | Moon orbit view, 24-hour Moon and Sun finder, almanac horizon rule | The dense control panel |
+| Orrery | Planet orbits and the look of the planets | Moons of other planets, comets, asteroid belts |
+| Star Wobble | Star list, parallax and aberration math, magnified patch, test stars (labeled as made up) | The three separate plates |
+
+Flerf, Globe vs. Gleason and Hull Down are not part of this app.
+
+### How it is built
+
+- **File:** one self-contained page, `earthandsky.html`, like the other apps.
+- **Drawing:** WebGL 2 for the globe, sky and stars, with lines and labels on top. No 3D library to load.
+- **Library and data:** Astronomy Engine, stars and Earth images are inside the file, so the app keeps working if an outside library host is down.
+- **Look:** see Design, with the same top buffer for the phone status bar.
+
+## Build order
+
+The Sun comes first because it exercises both panes, both space views and both Play modes.
+
+1. **Frame and Sun:** layout, shared clock, places, both Play modes, midnight sun and analemma. Try it on a phone before going further.
+2. **Moon:** tilted orbit, phases, 24-hour Moon and the finder.
+3. **Stars:** star trails, then the wobble inset.
+4. **Planets:** orbits and backing up. The sky pane follows the stars here, not the horizon, because that is the only way the backward loop shows.
+
+Each step is a working app. The launcher card goes live with step 1 and lists only what works.
+
+### Launcher
+
+Earth and Sky is the first card. The existing eight stay below it, unchanged.
+
+> **Earth and Sky:** See how Earth and the Moon move in space next to what that looks like from the ground. The Sun, the Moon and every eclipse, any date, any place.
+
+### Done means
+
+- Every check in the accuracy table passes.
+- Changing the subject, place, view or speed never resets the date or stops play.
+- Both panes and Play fit on an upright phone without scrolling.
+- Motion stays smooth on a real phone.
+
+## Open questions
+
+- [ ] Should the launcher card wait until all four subjects work?
+
+Assumed no: it goes live with the Sun.
+
+- [ ] Should the older apps come off the launcher once Earth and Sky covers them?
+
+Assumed no: all eight stay.
