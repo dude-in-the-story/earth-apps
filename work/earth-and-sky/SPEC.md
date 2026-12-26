@@ -50,7 +50,8 @@ Ride along on a real flight. The top pane is a map and the bottom pane is the vi
 - **Flights:** Apollo 11, Artemis II, Parker Solar Probe, MESSENGER, Perseverance, Europa Clipper, Juno, Cassini, Voyager 1 and 2, New Horizons
 - **In orbit:** Space Station, GPS, a weather satellite, Webb, SOHO, and orbiters at the Moon, Mars, Jupiter and Saturn
 - **Map:** Whole trip shows the Sun and planet orbits. Nearby shows the closest planet or moon to scale, with the path bending around it.
-- **Window:** everything at its true size and distance, never enlarged. Auto looks at the next stop, keeps the planet in frame through the closest point, then turns to the next one. Ahead, Behind, Sun and Earth are in the compass. Drag to look around, pinch to zoom.
+- **Your ship:** you ride just behind and above it. It is a simple 3D model, lit from where the Sun really is, dark in a planet's shadow, and pointing the way the real one does (dish at Earth, shield at the Sun). Dragging swings you around it. The rocket button hides it for a clear view out the window, and zooming in fades it out.
+- **Beyond the ship:** everything at its true size and distance, never enlarged. Auto looks at the next stop, keeps the planet in frame through the closest point, then turns to the next one. Ahead, Behind, Sun and Earth are in the compass. Drag to look around, pinch to zoom.
 - **Moving through it:** slide, or tap the yellow button to fly to the next stop in 5 seconds. Tap the date to pick any stop. Play runs the whole trip in 5 seconds, 30 seconds or 2 minutes, or at 1 day, 1 hour or 1 second per second.
 - **Slider:** gives more room to the hours near a planet, so a flyby isn't over in a blink
 

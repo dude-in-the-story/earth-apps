@@ -12,6 +12,7 @@ The live page is [`earthandsky.html`](../../earthandsky.html) at the top of the 
 | `src/missions.js` | Missions: the list, flight paths, map, view from on board |
 | `src/worlds.js` | Other worlds: their skies, moons and globes |
 | `src/moons.js` | Moon orbits, made by `data/fit_moons.py` from the NASA positions in `data/moon_points.py` |
+| `src/ships.js` | 3D models of the spacecraft and the chase view |
 | `src/orbit.js` | Orbit math the missions use |
 | `src/flights.js` | Spacecraft positions from NASA/JPL Horizons |
 | `data/data.js` | Packed star list and pictures, made by `prep.py` |

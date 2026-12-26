@@ -66,6 +66,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 #compass .wide{padding:0 6px}
 @media (max-width:380px){#compass button{min-width:34px}}
 #compass.open~.br{visibility:hidden}
+#shipb{right:14px;bottom:68px;opacity:.6}#shipb[aria-pressed=true]{opacity:1;color:var(--sun)}#shipb[aria-pressed=true] svg{stroke:var(--sun)}
 #look{left:14px;bottom:66px;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,transform .3s var(--ease),visibility .3s}
 #compass.open~#look{opacity:1;visibility:visible;transform:none}
 #look{display:flex;flex-direction:column;gap:8px;align-items:flex-start;right:14px;pointer-events:none}#look>*{pointer-events:auto}
@@ -191,6 +192,7 @@ body.skyonly #here{top:calc(var(--top) + 54px)}body.skyonly #why{top:calc(var(--
       <div class="abs" id="compass"><button id="cbtn" aria-label="Choose which way to face" aria-expanded="false"><svg width="26" height="26" viewBox="0 0 24 24" style="stroke:none"><path d="M12 2.5l3.4 9.5H8.6z" fill="#ff5d8f"/><path d="M12 21.5l3.4-9.5H8.6z" fill="#fff"/></svg></button><div id="dirs"><button data-f="auto" class="wide">Auto</button><button data-f="0" aria-label="North">N</button><button data-f="90" aria-label="East">E</button><button data-f="180" aria-label="South">S</button><button data-f="270" aria-label="West">W</button><button data-f="up" class="wide">Up</button></div><div id="mdirs" hidden><button data-k="auto" class="wide">Auto</button><button data-k="ahead" class="wide">Ahead</button><button data-k="back" class="wide">Behind</button><button data-k="sun" class="wide">Sun</button><button data-k="earth" class="wide">Earth</button></div></div>
       <div class="abs" id="look"><div class="seg" id="lens" role="group" aria-label="Lens"><button data-l="nat">Natural</button><button data-l="wide">Wide</button><button data-l="fish">Fisheye</button></div><div id="finds" role="group" aria-label="Point me at"><button data-t="Polaris">Polaris</button><button data-t="Moon">Moon</button><button data-t="Sun">Sun</button><button data-t="Venus">Venus</button><button data-t="Mars">Mars</button><button data-t="Jupiter">Jupiter</button><button data-t="Saturn">Saturn</button><button data-t="Mercury">Mercury</button><button data-t="Uranus">Uranus</button><button data-t="Neptune">Neptune</button></div></div>
       <button class="abs" id="pick" hidden><span></span></button>
+      <button class="round abs" id="shipb" hidden><svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 3c3.200 2.600 4 6.500 3.400 11H8.600C8 9.500 8.800 5.600 12 3zM8.600 11L6 15.500l2.800-.6M15.400 11l2.600 4.500-2.800-.6M10.500 17l1.500 3.500 1.500-3.500"/></svg></button>
       <button class="round abs br" data-full="0" aria-label="Fill the screen with the sky"></button>
     </section>
     <a class="round abs" id="back" href="./index.html" aria-label="Earth Apps"><svg width="22" height="22" viewBox="0 0 24 24" stroke-width="2.4"><path d="M14.5 5l-7 7 7 7"/></svg></a>
