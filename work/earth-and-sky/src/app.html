@@ -68,6 +68,14 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 #compass.open~.br{visibility:hidden}
 #look{left:14px;bottom:66px;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,transform .3s var(--ease),visibility .3s}
 #compass.open~#look{opacity:1;visibility:visible;transform:none}
+#look{display:flex;flex-direction:column;gap:8px;align-items:flex-start;right:14px;pointer-events:none}#look>*{pointer-events:auto}
+#finds{display:flex;gap:6px;overflow-x:auto;max-width:100%;scrollbar-width:none;border-radius:19px;touch-action:pan-x}#finds::-webkit-scrollbar{display:none}
+#finds button{flex:none;height:38px;padding:0 14px;border-radius:19px;font-size:14px;font-weight:600;background:var(--glass);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}#finds button[aria-pressed=true]{background:var(--sun);color:#291a00}
+#cbtn.seek{color:var(--sun)!important}#cbtn.seek svg path:first-child{fill:var(--sun)}
+#compass[hidden]~#look{display:none}
+#pick{left:50%;bottom:14px;transform:translateX(-50%);height:44px;padding:0 18px;border-radius:22px;font-size:15px;font-weight:600;white-space:nowrap;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5)}
+#compass.open~#pick{visibility:hidden}
+.dot{flex:none;width:14px;height:14px;border-radius:50%}
 #look .seg button{min-height:38px;font-size:14px;padding:0 14px}
 
 #dock{position:relative;z-index:5;background:var(--dock);padding:14px 18px calc(12px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:1fr auto;gap:12px 14px;align-items:center}
@@ -88,8 +96,8 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 #marks b{position:absolute;top:-4px;height:3px;border-radius:2px;background:#f4eede}
 #marks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
 
-#subseg{left:50%;top:var(--top);transform:translateX(-50%);z-index:4}
-#subseg button{padding:0 12px}
+#subj{left:50%;top:var(--top);transform:translateX(-50%);z-index:4;height:44px;padding:0 14px 0 18px;border-radius:22px;display:flex;align-items:center;gap:6px;font-size:17px;font-weight:600;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5)}
+#subj svg{opacity:.75}
 #whatif{left:50%;top:calc(var(--top) + 54px);transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:8px;height:36px;padding:0 12px 0 15px;border-radius:18px;background:var(--sun);color:#291a00;font-weight:600;font-size:14px;white-space:nowrap}
 #whatif svg{stroke-width:2.6}
 
@@ -114,6 +122,7 @@ button.line:active{background:rgba(255,255,255,.08)}
 .line small{display:block;margin-top:2px;font-size:14px;line-height:1.35;color:var(--dim)}
 .line .v{color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
 .line[aria-current=true]{color:var(--sun)}
+.ic{flex:none;width:30px;height:30px}.tx{flex:1}
 .sw{flex:none;width:51px;height:31px;border-radius:16px;background:rgba(255,255,255,.2);position:relative;transition:background .25s}
 .sw::after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .28s var(--ease)}
 [aria-checked=true] .sw{background:var(--sun)}
@@ -170,12 +179,13 @@ body.skyonly #here{top:calc(var(--top) + 54px)}body.skyonly #why{top:calc(var(--
       <div class="abs" id="here"><button id="place" aria-haspopup="dialog"><span></span><svg width="18" height="18" viewBox="0 0 24 24" stroke-width="2.6"><path d="M6 9.5l6 6 6-6"/></svg></button><p id="l1"></p><p id="l2"></p></div>
       <button class="round abs" id="why" aria-label="Explain what I'm seeing"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M9 9.2a3.1 3.1 0 1 1 4.6 2.7c-1 .6-1.6 1.2-1.6 2.4M12 18v.01"/></svg></button>
       <div class="abs" id="compass"><button id="cbtn" aria-label="Choose which way to face" aria-expanded="false"><svg width="26" height="26" viewBox="0 0 24 24" style="stroke:none"><path d="M12 2.5l3.4 9.5H8.6z" fill="#ff5d8f"/><path d="M12 21.5l3.4-9.5H8.6z" fill="#fff"/></svg></button><div id="dirs"><button data-f="auto" class="wide">Auto</button><button data-f="0" aria-label="North">N</button><button data-f="90" aria-label="East">E</button><button data-f="180" aria-label="South">S</button><button data-f="270" aria-label="West">W</button><button data-f="up" class="wide">Up</button></div></div>
-      <div class="abs" id="look"><div class="seg" id="lens" role="group" aria-label="Lens"><button data-l="0">Level horizon</button><button data-l="1">Fisheye</button></div></div>
+      <div class="abs" id="look"><div class="seg" id="lens" role="group" aria-label="Lens"><button data-l="nat">Natural</button><button data-l="wide">Wide</button><button data-l="fish">Fisheye</button></div><div id="finds" role="group" aria-label="Point me at"><button data-t="Polaris">Polaris</button><button data-t="Moon">Moon</button><button data-t="Sun">Sun</button><button data-t="Venus">Venus</button><button data-t="Mars">Mars</button><button data-t="Jupiter">Jupiter</button><button data-t="Saturn">Saturn</button><button data-t="Mercury">Mercury</button></div></div>
+      <button class="abs" id="pick" hidden><span></span></button>
       <button class="round abs br" data-full="0" aria-label="Fill the screen with the sky"></button>
     </section>
     <a class="round abs" id="back" href="./index.html" aria-label="Earth Apps"><svg width="22" height="22" viewBox="0 0 24 24" stroke-width="2.4"><path d="M14.5 5l-7 7 7 7"/></svg></a>
     <button class="round abs" id="more" aria-label="More options" aria-haspopup="dialog"><svg width="22" height="22" viewBox="0 0 24 24" style="stroke:none;fill:#fff"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
-    <div class="seg abs" id="subseg" role="group" aria-label="What to watch"><button data-b="sun">Sun</button><button data-b="moon">Moon</button><button data-b="ecl" aria-haspopup="dialog">Eclipses</button></div>
+    <button class="abs" id="subj" aria-haspopup="dialog"><span></span><svg width="16" height="16" viewBox="0 0 24 24" stroke-width="2.6"><path d="M6 9.5l6 6 6-6"/></svg></button>
     <button class="abs" id="whatif" hidden><span></span><svg width="15" height="15" viewBox="0 0 24 24" aria-label="Back to reality"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
     <div id="grip" role="separator" tabindex="0" aria-label="Resize the two views"><i></i></div>
     <div id="toast" role="status"><span></span><button></button></div>
@@ -191,6 +201,8 @@ body.skyonly #here{top:calc(var(--top) + 54px)}body.skyonly #why{top:calc(var(--
   </div>
 </div>
 <div id="scrim"></div>
+<section class="sheet" id="sSubj" role="dialog" aria-label="What to watch"><header><h2>What do you want to watch?</h2><button class="done">Done</button></header><div class="body"><div class="group" id="blist"><button class="line" data-b="sun"><span class="ic"><svg width="30" height="30" viewBox="0 0 30 30" style="stroke:none"><circle cx="15" cy="15" r="8" fill="#ffc857"/><circle cx="15" cy="15" r="12" fill="#ffc857" opacity=".25"/></svg></span><span class="tx">Sun<small>Seasons, midnight Sun, the figure 8</small></span></button><button class="line" data-b="moon"><span class="ic"><svg width="30" height="30" viewBox="0 0 30 30" style="stroke:none"><circle cx="15" cy="15" r="9" fill="#39415f"/><path d="M15 6a9 9 0 0 1 0 18a12 12 0 0 0 0-18z" fill="#fdf6e2"/></svg></span><span class="tx">Moon<small>Phases, tilt, the 24-hour Moon</small></span></button><button class="line" data-b="planets"><span class="ic"><svg width="30" height="30" viewBox="0 0 30 30" style="stroke:none"><circle cx="15" cy="15" r="6.500" fill="#f1dfa4"/><ellipse cx="15" cy="15" rx="13" ry="4" fill="none" stroke="#d9c48a" stroke-width="2" transform="rotate(-18 15 15)"/></svg></span><span class="tx">Planets<small>Find them, see them up close, watch them back up</small></span></button><button class="line" data-b="stars"><span class="ic"><svg width="30" height="30" viewBox="0 0 30 30" style="stroke:#cfe3ff;stroke-width:1.800"><path d="M15 7a8 8 0 0 1 8 8M15 2.500A12.500 12.500 0 0 1 27.500 15M15 11.500a3.500 3.500 0 0 1 3.500 3.500M7 15a8 8 0 0 0 8 8"/><circle cx="15" cy="15" r="1.200" fill="#fff"/></svg></span><span class="tx">Stars<small>Star trails, Polaris, parallax and aberration</small></span></button><button class="line" data-b="ecl"><span class="ic"><svg width="30" height="30" viewBox="0 0 30 30" style="stroke:none"><circle cx="15" cy="15" r="11" fill="#fff" opacity=".35"/><circle cx="15" cy="15" r="8" fill="#0a0e1c"/></svg></span><span class="tx">Eclipses<small>Solar, lunar and selenelion, with dates</small></span></button></div></div></section>
+<section class="sheet" id="sPick" role="dialog" aria-label="Choose one"><header><h2>Planets</h2><button class="done">Done</button></header><div class="body" id="klist"></div></section>
 <section class="sheet" id="sPlace" role="dialog" aria-label="Place"><header><h2>Place</h2><button class="done">Done</button></header><div class="body">
   <label class="field"><svg width="19" height="19" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input id="q" type="text" placeholder="Search cities" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
   <div id="plist"></div></div></section>
@@ -210,6 +222,8 @@ body.skyonly #here{top:calc(var(--top) + 54px)}body.skyonly #why{top:calc(var(--
   <h3>How real is this?</h3><p>The Sun, the Moon, Earth's spin and tilt, and more than 3,000 stars are where they really are for the date and place you pick, from 1900 to 2100. Sunrise and sunset include the air bending light.</p>
   <p>Earth, the Moon and the Sun are drawn much larger than life in space, and much closer together, or you couldn't see them. The Sun and Moon in your sky are drawn large too. The Moon's shape, tilt and markings are right.</p>
   <p>The ground uses the real color of the land around you, seen from orbit, with water in the directions where there's water. The hills and skylines are stand-ins, not the real ones. Rise and set times are for a clear, open horizon.</p>
+  <p>The planets' colors and markings are painted from what they look like, not photos. Their size, tilt, phase and rings are right.</p>
+  <p>The natural lens keeps straight lines straight, like a normal camera. Wide and fisheye fit more in, so things near the edges stretch.</p>
   <p class="fine">Positions from Astronomy Engine. Earth and Moon images from NASA, by way of three.js. Stars from d3-celestial.</p></div></section>
 <section class="sheet" id="sWhy" role="dialog" aria-label="What you're seeing"><header><h2 id="whyH"></h2><button class="done">Done</button></header><div class="body"><div id="whyB"></div><h3>Go and see</h3><div class="group" id="tours"></div></div></section>
 <script>/*DATA*/</script>

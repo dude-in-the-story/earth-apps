@@ -8,7 +8,8 @@ l=cv2.resize(cv2.imread(P+'earth_lights_2048.png',0),(1024,512),interpolation=cv
 s=cv2.imread(P+'earth_specular_2048.jpg',0)
 def b(im,q):
     j=cv2.imencode('.jpg',im,[cv2.IMWRITE_JPEG_QUALITY,q,cv2.IMWRITE_JPEG_PROGRESSIVE,1])[1]; print(len(j)); return 'data:image/jpeg;base64,'+base64.b64encode(j).decode()
-tex={'day':b(d,78),'night':b(l,62),'sea':b(s,40),'moon':b(cv2.resize(cv2.imread(P+'moon_1024.jpg'),(1024,512),interpolation=cv2.INTER_AREA),72)}
+c=cv2.imread(P+'earth_clouds_1024.png',cv2.IMREAD_UNCHANGED);c=c[...,3] if c.ndim==3 and c.shape[2]==4 else (c if c.ndim==2 else c[...,0])
+tex={'cloud':b(c,58),'day':b(d,78),'night':b(l,62),'sea':b(s,40),'moon':b(cv2.resize(cv2.imread(P+'moon_1024.jpg'),(1024,512),interpolation=cv2.INTER_AREA),72)}
 names=json.load(open('data/raw/starnames.json')); out=[];lab={}
 for f in json.load(open('data/raw/stars.6.json'))['features']:
     m=f['properties']['mag']

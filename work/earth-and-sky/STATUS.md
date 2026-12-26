@@ -8,14 +8,16 @@ Last updated December 26, 2026.
 - **Moon:** phases, tilted orbit, 24-hour Moon and finder, month view, correct face and tilt for the place
 - **Eclipses:** solar, lunar and selenelion lists, both views, a good spot or your own place
 - **Ground:** satellite color, real coast directions, generic skylines and hills
-- **Lens:** level horizon by default, fisheye in the compass
+- **Planets:** the five you can see, telescope view with real phase, tilt and size, and the yearly path with the backward loop
+- **Stars:** live star trails of 1 to 24 hours, and yearly parallax and aberration for six stars
+- **Finder:** in the compass, points you to Polaris, the Sun, the Moon or a planet
+- **Lens:** natural by default (straight lines stay straight), wide and fisheye in the compass
+- **Picker:** the subject name at the top opens a list
 
 ## Next
 
-1. **Phone feedback:** the Moon and eclipse release has only been run in a simulated phone browser.
-2. **Stars:** star trails that stay live while the latitude slider moves, the axis extended to the celestial pole in Close-up, then the yearly star wobble in a magnified inset. Math is in `starwobble.html`, trails in `spinorbit.html`.
-3. **Planets:** Mercury, Venus, Mars, Jupiter and Saturn. The sky pane has to follow the stars, not the horizon, or the backward loop never shows. Test with Mars, mid-January to early April 2027.
-4. **Subject picker:** Sun, Moon and Eclipses already fill the top row on a small phone, so Stars and Planets need a new layout for it.
+1. **Missions:** ride along on real flights, with a first-person view. In progress.
+2. **Phone feedback:** everything here has only been run in a simulated phone browser.
 
 ## Open test failure
 
@@ -29,7 +31,7 @@ Last updated December 26, 2026.
 | Always a globe, no flat Earth data or model | It isn't correct |
 | Hypotheticals allowed if labeled | They are interesting, and they show what causes what |
 | No tilt slider | Turned down. No tilt is an on or off switch |
-| Level horizon by default, fisheye as a button | A wide lens tipped up made the horizon look warped |
+| Natural lens by default, wide and fisheye as buttons | Asked for a view with no distortion |
 | Sun and Moon enlarged by the same amount in an eclipse | Keeps the shape of the bite true |
 | Hills and skyline left out of selenelions | Both horizons have to be clear to see it |
 | Clean, uncluttered, great color | One thing per place, everything else in a sheet |

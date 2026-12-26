@@ -7,7 +7,8 @@ The live page is [`earthandsky.html`](../../earthandsky.html) at the top of the 
 | `SPEC.md` | What the app is and the rules it follows |
 | `STATUS.md` | What's live, what's next, decisions and known limits |
 | `src/app.html` | Layout, styles and sheets |
-| `src/main.js` | Everything the app does |
+| `src/main.js` | The app: state, both views, Sun, Moon, eclipses, controls |
+| `src/stars.js` | Planets, stars, finder, and the planet painter |
 | `data/data.js` | Packed star list and pictures, made by `prep.py` |
 | `data/raw/` | The original star catalog and pictures |
 | `vendor/` | Astronomy Engine 2.1.19 |

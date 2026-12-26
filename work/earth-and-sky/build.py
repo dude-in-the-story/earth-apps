@@ -7,7 +7,8 @@ rd = lambda p: open(p, encoding='utf-8').read()
 page = rd('src/app.html')
 for mark, text in (('/*DATA*/', rd('data/data.js')),
                    ('/*ASTRO*/', rd('vendor/astronomy.browser.min.js').replace('</script', '<\\/script')),
-                   ('/*MAIN*/', rd('src/main.js'))):
+                   ('/*MAIN*/', rd('src/main.js')),
+                   ('/*STARS*/', rd('src/stars.js'))):
     assert page.count(mark) == 1, mark
     page = page.replace(mark, text)
 open('dev.html', 'w', encoding='utf-8').write(page)
