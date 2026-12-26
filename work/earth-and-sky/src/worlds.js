@@ -1,0 +1,123 @@
+/* ---------- other worlds: stand somewhere else, look up ---------- */
+const HR=36e5,MR={Phobos:[11.1,[.50,.42,.36]],Deimos:[6.2,[.56,.48,.41]],Io:[1821.6,TINT.Io],Europa:[1560.8,TINT.Europa],Ganymede:[2634.1,TINT.Ganymede],Callisto:[2410.3,TINT.Callisto],Enceladus:[252.1,[.96,.97,1]],Tethys:[531.1,[.86,.86,.86]],Dione:[561.4,[.78,.77,.75]],Titan:[2574.7,[.90,.66,.32]],Iapetus:[734.5,[.52,.46,.38]],Miranda:[235.8,[.66,.66,.67]],Ariel:[578.9,[.74,.74,.74]],Umbriel:[584.7,[.42,.42,.43]],Titania:[788.4,[.66,.62,.59]],Oberon:[761.4,[.58,.53,.51]],Triton:[1353.4,[.90,.82,.78]],Earth:[6371,[1,1,1]]};
+// day: one noon to the next. zen, hor: sky overhead and at the horizon by day. g: two ground colors
+const WLD={
+ Moon:{day:29.530589*DAY,sun:1,lat:18,c:'#e8e4d8',d:'Earth hangs in one spot and never sets',g:[[.42,.41,.40],[.60,.59,.57]],rough:1},
+ Mercury:{day:175.94*DAY,sun:1,lat:15,c:'#d8c8b4',d:'A black sky and a giant Sun. No moons',g:[[.36,.32,.28],[.56,.50,.44]],rough:1},
+ Venus:{day:116.75*DAY,sun:-1,lat:15,c:'#fff3cf',d:'Above the clouds, where the Sun rises in the west',air:1,gas:1,zen:[.42,.55,.72],hor:[1,.90,.66],glow:[1,.93,.74],g:[[.93,.82,.56],[1,.96,.80]]},
+ Mars:{day:88775244,sun:1,lat:18,c:'#ff9c6e',d:'Two tiny moons, and one goes the wrong way',air:1,zen:[.60,.42,.30],hor:[.88,.68,.48],glow:[1,.90,.74],low:[.30,.56,1],g:[[.50,.25,.14],[.74,.42,.25]],rough:.8},
+ Jupiter:{day:9.9258*HR,sun:1,lat:12,c:'#f7dfb6',d:'Four big moons race across a 10-hour day',air:1,gas:1,zen:[.20,.30,.52],hor:[.86,.78,.66],glow:[1,.93,.80],g:[[.66,.46,.32],[.95,.89,.78]]},
+ Saturn:{day:10.656*HR,sun:1,lat:26,c:'#f1dfa4',d:'The rings arch over the whole sky',air:1,gas:1,ring:1,zen:[.26,.34,.50],hor:[.90,.80,.56],glow:[1,.92,.72],g:[[.74,.60,.38],[.97,.89,.68]]},
+ Uranus:{day:17.24*HR,sun:-1,lat:6,c:'#b5eaf0',d:'Tipped on its side, with five moons to match',air:1,gas:1,zen:[.10,.36,.46],hor:[.66,.90,.92],glow:[.92,1,1],g:[[.46,.76,.80],[.78,.96,.96]]},
+ Neptune:{day:15.966*HR,sun:1,lat:18,c:'#8fb4ff',d:'Deep blue, and a big moon that orbits backward',air:1,gas:1,zen:[.05,.16,.46],hor:[.40,.62,.95],glow:[.88,.94,1],g:[[.20,.38,.80],[.60,.78,1]]}};
+const WN=Object.keys(WLD),theW=n=>n==='Moon'?'the Moon':n,moonSet={};for(const m of MOONS)(moonSet[m[1]]=moonSet[m[1]]||[]).push(m);
+const E27=jd(2461401.5);
+function moonAt(m,ms){const[,,a,n,l0,k,h,ax,ay,az,bx,by,bz]=m,l=mod(l0+n*((ms-E27)/DAY),TAU),t=l+2*(k*Math.sin(l)-h*Math.cos(l)),r=a*(1-k*Math.cos(l)-h*Math.sin(l)),c=r*Math.cos(t),s=r*Math.sin(t);return[ax*c+bx*s,ay*c+by*s,az*c+bz*s]}
+const PER={Io:1.769,Europa:3.551,Ganymede:7.155,Callisto:16.689,Earth:27.32};
+// everything that circles this world, in km from its center
+function around(w,ms){if(w==='Moon')return[['Earth',mul(luna(ms),-1)]];if(w==='Jupiter'){const M=A.JupiterMoons(A.MakeTime(new Date(ms)));return[['Io',M.io],['Europa',M.europa],['Ganymede',M.ganymede],['Callisto',M.callisto]].map(([n,v])=>[n,jecl(v)])}return(moonSet[w]||[]).map(m=>[m[0],moonAt(m,ms)])}
+const J2=v=>eq2ecl(v,E0),bodyAxes=(w,ms)=>{const[Z,X]=axesOf(w,ms).map(J2);return{Z,X,Y:cross(Z,X)}};
+const sunLon=(w,ms,B=bodyAxes(w,ms))=>{const s=mul(helio(w,ms),-1);return Math.atan2(dot(s,B.Y),dot(s,B.X))*R};
+const lstOf=(W,ms)=>mod(12+WLD[W.n].sun*w180(W.lon-sunLon(W.n,ms))/15,24);
+function standOn(W,ms){const n=W.n,B=bodyAxes(n,ms),C=helio(n,ms),f=W.lat*D,l=W.lon*D,up=add(mul(add(mul(B.X,Math.cos(l)),mul(B.Y,Math.sin(l))),Math.cos(f)),mul(B.Z,Math.sin(f))),E=norm(cross(B.Z,up)),N=cross(up,E),R0=RK[n],to=v=>[dot(v,E),dot(v,N),dot(v,up)],ob=mul(up,R0),sd=norm(mul(C,-1)),look=(n,q,R1)=>{const o=sub(q,ob),d=len(o),v=to(mul(o,1/d));return{n,q,o,d,v,a:altOf(v),az:azOf(v),R:R1}};
+  return{n,ms,B,C,up,to,sd,sun:to(sd),al:altOf(to(sd)),r:len(C)/AUK,near:around(n,ms).map(([m,q])=>{const o=look(m,q,MR[m][0]),x=dot(q,sd);o.dark=x<0&&len(sub(q,mul(sd,x)))<R0;return o}),
+    far:['Mercury','Venus','Earth','Mars','Jupiter','Saturn','Uranus','Neptune'].filter(p=>p!==n&&!(n==='Moon'&&p==='Earth')).map(p=>{const q=sub(helio(p,ms),C),o=look(p,q,RK[p]);o.mag=5*Math.log10(o.d/AUK*len(helio(p,ms))/AUK)+{Mercury:-.4,Venus:-4.4,Earth:-3.9,Mars:-1.5,Jupiter:-9.4,Saturn:-8.9,Uranus:-7.2,Neptune:-6.9}[p];return o})}}
+let wd=null;const wNow=()=>wd&&wd.W===S.w&&wd.ms===S.t&&wd.lat===S.w.lat?wd:(wd=Object.assign(standOn(S.w,S.t),{W:S.w,lat:S.w.lat}));
+const wTarget=n=>{const w=wNow();return n==='Sun'?w.sun:([...w.near,...w.far].find(o=>o.n===n)||{v:w.sun}).v};
+// where to look first: at the most moons, or the brightest planets, or the Sun
+function wAim(w){const P=WLD[w.n];if((P.low||P.air&&!w0(w.n))&&w.al>-7&&w.al<12)return{az:azOf(w.sun),al:Math.max(5,w.al)};if(w.n==='Saturn')return{az:S.w.lat>0?180:0,al:34};const pick=L=>{let b=null;for(const o of L){const N=L.filter(k=>Math.abs(w180(k.az-o.az))<27&&Math.abs(k.a-o.a)<32),s=N.reduce((t,k)=>t+k.wt,0);if(!b||s>b.s)b={s,v:norm(N.reduce((t,k)=>add(t,mul(k.v,k.wt)),[0,0,0]))}}return b&&{az:azOf(b.v),al:altOf(b.v)}},up=o=>o.a>4;
+  return pick(w.near.filter(up).map(o=>({...o,wt:(.3+Math.min(3,o.R/o.d*300)*(o.dark?.2:1))*(o.a<32?1:.5)})))||pick(w.far.filter(o=>up(o)&&o.mag<2).map(o=>({...o,wt:4-o.mag})))||(w.al>0?{az:azOf(w.sun),al:w.al}:{az:180,al:20})}
+function goWorld(n,lat,lon){if(!WLD[n])return;if(!S.w)S.was={t:S.t,live:S.live,view:S.view,face:S.face};leaveShip();if(S.ev)endEv();if(S.mode!=='day')mode('day');S.find=null;S.live=S.playing=false;const P=WLD[n],W=S.w={n,lat:0,lon:0},sb=bodyAxes(n,S.t),dc=dot(sb.Z,norm(mul(helio(n,S.t),-1)));
+  W.lat=isFinite(lat)?clamp(lat,-89,89):P.lat*(dc<0&&n==='Saturn'?-1:1);
+  if(isFinite(lon))W.lon=lon;else if(n==='Moon')W.lon=8;else{const sl=sunLon(n,S.t);let b=null;for(let h=P.air?17.6:14;h<=(P.air?30.4:34);h+=.35){W.lon=w180(sl+P.sun*(h-12)*15);const w=standOn(W,S.t),s=w.near.reduce((t,o)=>t+(o.a>8&&o.a<62?(o.a<32?1:.45)+Math.min(1,o.R/o.d*200)-(o.dark?.8:0):0),0)*3+w.far.reduce((t,o)=>t+(o.a>8&&o.mag<1.5?.5:0),0)+(w.al>8&&w.al<40&&!P.air?1:0)+(P.air&&w.al>-7&&w.al<4?4:0)-Math.abs(h-20)*.02;if(!b||s>b[0])b=[s,W.lon]}W.lon=b[1]}
+  {const o=wNow(),y=v=>Math.atan2(v[1],v[0])*R,d=w180(y(o.up)-y(o.sd)),z=Math.sign(d||1)*Math.min(Math.abs(d)*.62,92)*D;S.wa=wAim(o);S.cam[6]={yaw:z,pitch:n==='Uranus'?.55:.42,zoom:1};S.cam[7]={yaw:z,pitch:.3,zoom:1}}S.face='auto';V.init=false;S.view=w0(n)?0:1;lastTrack='';lastDock='';fillFinds();sheet(null);sync()}
+const w0=n=>n==='Moon'||n==='Jupiter'||!!moonSet[n];
+function leaveWorld(back){if(!S.w)return;S.w=null;wd=null;if(S.was){S.view=S.was.view;if(back!==false){S.t=S.was.t;S.live=S.was.live}S.was=null}S.find=null;S.face='auto';S.playing=false;V.init=false;lastTrack='';lastDock='';fillFinds();sync()}
+let findHome='';function fillFinds(){const b=$('#finds');findHome=findHome||b.innerHTML;b.innerHTML=S.w?[...around(S.w.n,S.t).map(o=>o[0]),'Sun',...['Earth','Venus','Mars','Jupiter','Saturn','Mercury','Uranus','Neptune'].filter(p=>p!==S.w.n&&!(S.w.n==='Moon'&&p==='Earth'))].map(n=>`<button data-t="${n}">${n}</button>`).join(''):findHome}
+function wScrub(f){const L=WLD[S.w.n].day;let t=S.t+(f-lstOf(S.w,S.t)/24)*L;for(let i=0;i<3;i++)t+=(mod(f*24-lstOf(S.w,t)+12,24)-12)/24*L*.9;S.live=false;setT(t)}
+
+/* the sky and the ground of another world */
+const FW=`#version 300 es
+precision highp float;uniform vec2 res,cen;uniform float foc,dayF,gas,air,rough,pass,ring;uniform vec3 F,G,U,sun,zen,hor,glow,g1,g2,pole;out vec4 o;
+float h1(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*91.7);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
+float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.7;a*=.5;}return s;}
+float pits(vec2 p){float c=0.,s=1.;for(int i=0;i<3;i++){vec2 q=p*s,b=floor(q);float m=9.;for(int k=0;k<9;k++){vec2 g=b+vec2(k%3-1,k/3-1),w=g+.2+.6*vec2(h1(g),h1(g+5.3))-q;m=min(m,length(w)/(.14+.34*h1(g+9.1)));}c+=(smoothstep(.98,.55,m)*-.9+smoothstep(.12,0.,abs(m-1.)))*.6/(1.+float(i)*.4);s*=2.6;}return c;}
+vec3 sky(vec3 d){if(air<.5)return vec3(.006,.008,.018);float z=max(d.z,0.),s=max(dot(d,sun),0.),q=.5+.5*dot(normalize(d.xy+1e-5),normalize(sun.xy+1e-5));vec3 c=mix(hor,zen,pow(z,.55))*mix(.55+.45*q,1.,smoothstep(0.,.35,sun.z))*dayF;
+ c+=glow*(pow(s,300.)*.5+pow(s,30.)*.28+pow(s,5.)*.13)*dayF;return c+vec3(.014,.02,.045)*(1.-dayF);}
+void main(){vec2 p=(gl_FragCoord.xy-cen)/foc;vec3 d=normalize(F+G*p.x+U*p.y);vec2 dir=normalize(d.xy+1e-6);
+ float hz=gas>.5?0.:rough*(.030*fb(dir*4.+7.)+.018*fb(dir*13.))-.012,w=1.4/foc,gd=smoothstep(w,-w,d.z-hz);
+ if(pass<.5){vec3 c=sky(d);
+  if(ring>.5&&abs(d.z)<2.){float dn=dot(d,pole),t=-pole.z/(abs(dn)<1e-5?1e-5:dn);if(t>0.){vec3 H=vec3(0,0,1)+d*t;float r=length(H);if(r>1.12&&r<2.28){float px=fwidth(r),n=mix(vn(vec2(r*70.,3.)),.5,smoothstep(.004,.02,px))*.5+mix(vn(vec2(r*210.,7.)),.5,smoothstep(.0015,.007,px))*.5,a=mix(.10,.32,smoothstep(1.24,1.5,r));
+    if(r>1.526)a=.86;if(r>1.95)a=.06;if(r>2.027)a=.62;if(abs(r-2.214)<.006)a=.05;a*=smoothstep(1.12,1.26,r)*smoothstep(2.275,2.268,r)*(.72+.5*n);
+    float sd=dot(H,sun),sh=sd<0.?smoothstep(.985,1.01,length(H-sun*sd)):1.,same=pole.z*dot(sun,pole);vec3 rc=mix(vec3(.62,.54,.44),vec3(.95,.86,.70),smoothstep(1.3,1.8,r))*(.75+.4*n)*mix(.03,same>0.?1.:.42,sh);
+    c=mix(c,rc+c*.35,clamp(a,0.,.96));}}}
+  o=vec4(c,1);return;}
+ if(gd<=0.){o=vec4(0);return;}
+ float dep=max(hz-d.z,0.)+.004,dist=1./(dep+.018);vec2 q=dir*dist;vec3 c;float day=air>.5?dayF:smoothstep(-.02,.12,sun.z);
+ if(gas>.5){vec2 a=q*vec2(.16,.42);float n=fb(a+2.*fb(a*.7+4.)),m=fb(a*3.1+n*3.);c=mix(g1,g2,smoothstep(.28,.74,n*.75+m*.3));c*=.80+.34*m;float lit=.35+.65*smoothstep(-.1,.5,sun.z);c*=lit;c=mix(c,hor*mix(.75,1.,smoothstep(0.,.35,sun.z)),exp(-dep*5.));c*=day;c+=mix(g1,g2,.5)*vec3(.055,.065,.105)*(1.-day)*(.6+m);}
+ else{vec2 fw=fwidth(q);float lod=max(fw.x,fw.y);if(lod>9.)lod=9.;float ka=smoothstep(1.1,.25,lod*.55),kb=smoothstep(.9,.2,lod*2.3),kc=smoothstep(.8,.2,lod*1.6);vec2 s2=normalize(sun.xy+1e-5)*(.06+lod*.5);
+  float n=mix(.5,fb(q*.55),ka),m=mix(.5,fb(q*2.3+9.),kb),bump=0.;if(ka>0.)bump+=(fb(q*.55+s2*.55)-fb(q*.55))*4.*ka;if(kb>0.)bump+=(fb(q*2.3+9.+s2*2.3)-fb(q*2.3+9.))*1.5*kb;
+  c=mix(g1,g2,smoothstep(.25,.75,n*.6+m*.45));if(air<.5&&kc>0.){float c0=pits(q*.5);bump+=(pits(q*.5+s2*.5)-c0)*.9*kc;c*=1.+.16*c0*kc;}c*=clamp(1.-bump*mix(1.3,.55,smoothstep(0.,.7,sun.z)),.3,1.6);
+  c*=.92+.16*vn(vec2(atan(d.x,d.y)*9.,dep*22.));float rk=smoothstep(.70,.74,vn(q*3.1+4.))*smoothstep(26.,6.,dist);c*=1.-.45*rk*kc;
+  c*=mix(.42,1.06,smoothstep(0.,.6,sun.z));if(air>.5)c=mix(c,hor*.92,(1.-exp(-dist*.016))*.85);c*=day;c+=g2*vec3(.05,.06,.10)*(1.-day)*(.5+n);}
+ o=vec4(c,1)*gd;}`;
+let pW;const wColor=(P,al)=>P.air?mix([.02,.03,.07],mix(P.hor,P.zen,.45),ss(-11,9,al)):mix([.03,.035,.06],[.62,.60,.55],ss(-1.5,2,al));
+function drawWorld(){const W=oK.width,H=oK.height;if(W<4||H<4)return;rideTex();if(!pW)pW=kGL.prog(VQ,FW);const x=xK,sc=dpr,w=W/sc,h=H/sc,g=kGL.g,o=wNow(),P=WLD[o.n],b=basis(V.az,V.al),cx=w/2+V.x,cy=h/2+V.y,s=V.s,dayF=P.air?ss(-12,8,o.al):0,u={res:[W,H],cen:[cx*sc,H-cy*sc],foc:s*sc,F:b.F,G:b.G,U:b.U},pr=v=>{const p=st(b,v);return p?[cx+p[0]*s,cy+p[1]*s]:null};
+  const low=ss(14,1,o.al),sh={...u,sun:o.sun,dayF,zen:P.zen||[0,0,0],hor:P.air?mix(P.hor,mix(P.hor,P.low||[1,.66,.42],.6),low*(P.low?.42:.8)):[0,0,0],glow:P.air?mix(P.glow,P.low||[1,.72,.45],P.low?ss(16,3,o.al):low):[0,0,0],g1:P.g[0],g2:P.g[1],gas:P.gas||0,air:P.air||0,rough:P.rough||0,ring:P.ring||0,pole:o.to(o.B.Z)};
+  g.viewport(0,0,W,H);kGL.quad(pW,{...sh,pass:0});const vis=1-(P.air?ss(-13,-2,o.al):0);if(vis>.02)kGL.stars({...u,M:matOf(v=>o.to(J2(v))),px:sc,mode:2,vis:1.3*vis});
+  // moons and the Sun are all enlarged by the same amount, less and less as you zoom in
+  const s0=Math.min((w/2)/Math.tan(34*D),(h/2)/Math.tan(24*D)),K=Math.max(1,6*s0/s),size=(R1,d)=>Math.asin(Math.min(1,R1/d))*K*s;
+  const ball=(v,r,kind,extra)=>{const p=pr(v);if(!p)return null;const m=(kind?r*1.3+4:9999)*sc,X=clamp(p[0]*sc-m,0,W),Y=clamp(H-p[1]*sc-m,0,H),X2=clamp(p[0]*sc+m,0,W),Y2=clamp(H-p[1]*sc+m,0,H);if(X2-X>1&&Y2-Y>1){g.enable(g.SCISSOR_TEST);g.scissor(X,Y,X2-X,Y2-Y);kGL.quad(pPk,{...u,C:mul(v,Math.sqrt(1+(s/r)**2)),kind,amb:.03,tint:[1,1,1],N:[0,0,1],X:[1,0,0],L:[0,0,1],day:2,night:3,sea:4,moon:0,cloud:5,...extra});g.disable(g.SCISSOR_TEST)}return p};
+  const rs=Math.max(1.6,size(RK.Sun,o.r*AUK));if(o.al>-6)ball(o.sun,rs,0);const tags=[];
+  for(const m of o.near.slice().sort((a,b)=>b.d-a.d)){if(m.a<-8)continue;const r=Math.max(2,size(m.R,m.d)),e=m.n==='Earth',ax=e?axesOf('Earth',o.ms).map(v=>o.to(J2(v))):null,k=m.dark?.10:1,p=ball(m.v,r,MKIND[m.n]||14,{L:o.to(norm(sub(o.sd,mul(m.q,1/(o.r*AUK))))),tint:MR[m.n][1].map(c=>c*k),...(e?{N:ax[0],X:ax[1]}:{})});if(p&&m.v[2]>-.01)tags.push([m,p,r,k])}
+  g.enable(g.BLEND);kGL.quad(pW,{...sh,pass:1});
+  x.setTransform(sc,0,0,sc,0,0);x.clearRect(0,0,w,h);if(P.air){const G3=x.createLinearGradient(0,0,0,130),k=P.ring?.62:.42*dayF;G3.addColorStop(0,`rgba(6,10,26,${k})`);G3.addColorStop(.6,`rgba(6,10,26,${k*.7})`);G3.addColorStop(1,'rgba(6,10,26,0)');x.fillStyle=G3;x.fillRect(0,0,w,130)}const L=P.day,tg=tagger(x),hdr=p=>p[1]<84&&p[0]<w*.8;
+  for(const m of o.near){if(m.n==='Earth')continue;const pts=once('wp'+m.n,o.n+S.w.lat+','+S.w.lon+Math.floor(o.ms/(L/6)),()=>{const c=(Math.floor(o.ms/(L/6))+.5)*L/6;return Array.from({length:61},(_,i)=>{const t=c+(i/60-.5)*L,B=standOn(S.w,t);return B.near.find(k=>k.n===m.n).v})});stroke(x,pts.map(v=>v[2]>0?pr(v):null),css(MR[m.n][1].map(c=>Math.min(1,c*1.15))).replace('rgb(','rgba(').replace(')',',.38)'),1.3)}
+  // a small moon still reads as a bright point to your eye, so give it a soft glow
+  for(const[m,p,r,k]of tags){if(r>9||k<1||m.a<.5)continue;const c=css(MR[m.n][1].map(c=>Math.min(1,c*1.35))),G2=x.createRadialGradient(p[0],p[1],0,p[0],p[1],r+9);G2.addColorStop(0,c.replace('rgb(','rgba(').replace(')',',.75)'));G2.addColorStop(.35,c.replace('rgb(','rgba(').replace(')',',.3)'));G2.addColorStop(1,c.replace('rgb(','rgba(').replace(')',',0)'));disc(x,p,r+9,G2);if(r<3.6)disc(x,p,1.7,'#fffaf0')}
+  for(const f of o.far){if(f.a<.3||vis<.3)continue;const p=pr(f.v);if(!p||p[0]<-5||p[0]>w+5)continue;const r=clamp(3.9-.5*(f.mag+2),1.3,5),c=MCOL[f.n],Gr=x.createRadialGradient(p[0],p[1],0,p[0],p[1],r*3);Gr.addColorStop(0,c);Gr.addColorStop(1,c+'00');x.globalAlpha=vis;disc(x,p,r*3,Gr);disc(x,p,r*.8,'#fff');x.globalAlpha=1;if(S.find!==f.n&&!hdr(p))tg(f.n,p,r+3,{z:12,w:f.n==='Earth'?650:500,c:f.n==='Earth'?'#b9d8ff':c})}
+  for(const[m,p,r]of tags)if(S.find!==m.n&&!hdr(p))tg(m.n+(m.dark?', in shadow':''),p,r+3,{z:13,w:650});
+  const sp=pr(o.sun);if(sp&&o.al>0&&S.find!=='Sun')tg('Sun',sp,rs+4,{z:12,w:600,c:'#ffe2a0'});
+  for(const[n,a]of[['N',0],['E',90],['S',180],['W',270]]){const p=pr(aa(a,0));if(p&&p[0]>12&&p[0]<w-12)text(x,n,p[0],p[1]+15,{al:'center',z:14,w:650,c:'rgba(255,255,255,.95)'})}
+  sideTags(x,pr,w,h,o.near.filter(m=>m.a>0).map(m=>({n:m.n,v:m.v,az:m.az,c:css(mix(MR[m.n][1],[1,1,1],.55))})));drawFinder(x,pr,w,h,cur)}
+
+/* this world and its moons from outside */
+function drawWorldMap(){const W=oS.width,H=oS.height;if(W<4||H<4)return;const x=xS,sc=dpr,w=W/sc,h=H/sc,g=sGL.g,o=wNow(),P=WLD[o.n],far=S.view===0&&w0(o.n),cam=S.cam[far?6:7],yaw=cam.yaw+Math.atan2(o.sd[1],o.sd[0]),pit=cam.pitch,F=mul([Math.cos(pit)*Math.cos(yaw),Math.cos(pit)*Math.sin(yaw),Math.sin(pit)],-1),G=norm(cross(F,[0,0,1])),Uu=cross(G,F),cx=w/2,cy=h*.49,u={res:[W,H],cen:[cx*sc,H-cy*sc],foc:Math.min(w,h)*1.2*sc,F,G,U:Uu};
+  g.viewport(0,0,W,H);sGL.quad(pBG,u);sGL.stars({...u,M:matOf(J2),px:sc,mode:0,vis:.5});x.setTransform(sc,0,0,sc,0,0);x.clearRect(0,0,w,h);
+  const box=Math.min(w*.94,(h-110)*1.45)/2,rg=P.ring?2.3:1,pr=(far?box*(P.ring?.17:.2):Math.min(w,h)*(P.ring?.17:.31))*cam.zoom,D0=400,p=v=>[cx+dot(v,G),cy-dot(v,Uu)],hid=v=>dot(v,F)>0&&Math.hypot(dot(v,G),dot(v,Uu))<pr?null:p(v);
+  const ds=o.near.map(m=>len(m.q)),lo=Math.log(Math.min(...ds)),hi=Math.log(Math.max(...ds)),place=q=>{const d=len(q),f=ds.length<2?.62:(Math.log(d)-lo)/(hi-lo),a=pr*(P.ring?2.55:1.75),z=box*cam.zoom;return mul(q,lerp(a,z,clamp(f,-.03,1.04))/d)};
+  const line=(m,front)=>{const T=(PER[m.n]||TAU/(moonSet[o.n]||[]).find(k=>k[0]===m.n)[3])*DAY,pts=once('wo'+m.n,o.n+Math.floor(o.ms/(T*4)),()=>Array.from({length:73},(_,i)=>around(o.n,o.ms+i/72*T).find(k=>k[0]===m.n)[1]));stroke(x,pts.map(q=>hid(place(q))),'rgba(207,227,255,.32)',1.2)};
+  if(far)for(const m of o.near)line(m);
+  const small=(v,r,kind,tint,ax)=>{const c=p(v),R1=Math.max(r,1);sGL.quad(pPs,{...u,cen:[c[0]*sc,H-c[1]*sc],foc:R1*Math.sqrt(D0*D0-1)*sc,C:mul(F,D0),L:o.sd,N:ax?ax.Z:[0,0,1],X:ax?ax.X:[1,0,0],kind,tint,day:0,night:1,sea:2,moon:3,cloud:4})};
+  const mr=m=>clamp(3+3.2*Math.pow(m.R/2600,.5),3,m.n==='Earth'?14:7);const M=far?o.near.map(m=>({...m,p:place(m.q)})):[];
+  for(const m of M)if(dot(m.p,F)>0)small(m.p,mr(m),MKIND[m.n]||14,MR[m.n][1].map(c=>c*(m.dark?.15:1)),m.n==='Earth'?bodyAxes('Earth',o.ms):null);small([0,0,0],pr,MKIND[o.n],[1,1,1],o.B);for(const m of M)if(dot(m.p,F)<=0)small(m.p,mr(m),MKIND[m.n]||14,MR[m.n][1].map(c=>c*(m.dark?.15:1)),m.n==='Earth'?bodyAxes('Earth',o.ms):null);
+  // the axis, you, and the way to the Sun
+  const seg=(a,b)=>Array.from({length:9},(_,i)=>hid(mul(o.B.Z,pr*lerp(a,b,i/8))));stroke(x,seg(1,1.3),'rgba(207,227,255,.8)',1.6);stroke(x,seg(-1,-1.3),'rgba(207,227,255,.5)',1.6);
+  const cir=[];if(!far)for(let i=0;i<=96;i++){const a=i/96*TAU,c=Math.cos(S.w.lat*D);cir.push(hid(mul(add(add(mul(o.B.X,Math.cos(a)*c),mul(o.B.Y,Math.sin(a)*c)),mul(o.B.Z,Math.sin(S.w.lat*D))),pr*1.004)))}stroke(x,cir,'rgba(255,93,143,.7)',1.6);
+  const tg=tagger(x),sa=Math.atan2(-dot(o.sd,Uu),dot(o.sd,G));tg('Sun',[clamp(cx+Math.cos(sa)*w,34,w-34),clamp(cy+Math.sin(sa)*h,74,h-94)],0,{z:13,w:650,c:'#ffc857'});const you=mul(o.up,pr*1.01),vs=dot(o.up,F)<0,yp=p(you),r=far?4.5:6.5;x.globalAlpha=vs?1:.35;disc(x,yp,r+2,'#fff');disc(x,yp,r,'#ff5d8f');x.globalAlpha=1;tg(vs?'You':'You, on the far side',yp,r+4,{z:far?12:14,w:650,c:'#ffc4d6'});
+  for(const m of M){const c=p(m.p);if(dot(m.p,F)>0&&Math.hypot(c[0]-cx,c[1]-cy)<pr)continue;tg(m.n,c,mr(m)+2,{z:12,w:600,c:m.dark?'rgba(255,255,255,.55)':'#fff'})}}
+
+/* words */
+const lclock=h=>{const m=Math.floor(h*60+1e-6)%1440,k=Math.floor(m/60);return`${k%12||12}:${String(m%60).padStart(2,'0')} ${k<12?'AM':'PM'}`};
+function worldWords(){const o=wNow(),P=WLD[o.n],d=new Date(S.t),L=lstOf(S.w,S.t),U=o.near.filter(m=>m.a>0).sort((a,b)=>b.a-a.a),r=1/o.r;put($('#place span'),o.n==='Moon'?'The Moon':o.n);
+  put($('#l1'),!w0(o.n)?`${o.n} has no moons`:o.n==='Moon'?(U.length?`Earth is ${Math.round(U[0].a)}° up, and it stays there`:'Earth is below the horizon, for good'):!U.length?'No moons are up right now':U.length===1?`${U[0].n} is ${Math.round(U[0].a)}° up, ${dirW(U[0].az)}`:U.length>3?U.length===o.near.length?`All ${U.length} moons are up`:`${U.length} of ${o.near.length} moons are up`:'Up now: '+U.map(m=>m.n).join(', '));
+  put($('#l2'),o.n==='Moon'?"Almost 4 times our Moon's width":`The Sun is ${r>=1.05?r.toFixed(1)+'×':Math.round(r*100)+'%'} its usual width`);
+  put($('#big'),lclock(L));put($('#small'),`Sun time. ${MON[d.getUTCMonth()].slice(0,3)} ${d.getUTCDate()}, ${d.getUTCFullYear()}`);
+  const key='w'+o.n+S.w.lat+','+S.w.lon+Math.round((S.t-L/24*P.day)/P.day*2);if(key!==lastTrack){lastTrack=key;const A0=[];for(let i=0;i<=48;i++)A0.push(standSun(S.t+(i/48-L/24)*P.day));$('#track').style.background=`linear-gradient(90deg,${A0.map((a,i)=>css(wColor(P,a))+' '+(i/48*100).toFixed(1)+'%').join()})`;let M='';for(let i=1;i<=48;i++)if(A0[i]>0!==A0[i-1]>0){const x=(i-1+A0[i-1]/(A0[i-1]-A0[i]))/48*100;M+=`<span style="left:${clamp(x,9,91)}%">${A0[i]>0?'Sunrise':'Sunset'}</span>`}$('#marks').innerHTML=M||`<span style="left:50%">${A0[0]>0?'The Sun stays up all day':'The Sun stays down all day'}</span>`}
+  $('#thumb').style.left=L/24*100+'%';const sb=$('#scrub');sb.setAttribute('aria-valuenow',Math.round(L/24*1000));sb.setAttribute('aria-valuetext',lclock(L));sb.setAttribute('aria-label','Time of day');$('#pick').hidden=true;$('#compass').hidden=false;put($('#nexts'),'Back to Earth');
+  const dk=css(mix([.028,.04,.085],P.air?wColor(P,o.al):[.05,.05,.08],.28));if(dk!==lastDock){lastDock=dk;document.documentElement.style.setProperty('--dock',dk)}
+  $('#cbtn svg').style.transform=`rotate(${S.find?w180(azOf(wTarget(S.find))-V.az):-V.az}deg)`;$('#cbtn').classList.toggle('seek',!!S.find)}
+const standSun=ms=>{const W=S.w,B=bodyAxes(W.n,ms),f=W.lat*D,l=W.lon*D;return altOf([0,0,dot(norm(mul(helio(W.n,ms),-1)),add(mul(add(mul(B.X,Math.cos(l)),mul(B.Y,Math.sin(l))),Math.cos(f)),mul(B.Z,Math.sin(f))))])};
+const WHY={Moon:["The Moon always keeps the same face toward Earth. So from any one spot, Earth hangs in about the same place, turning and going through phases. The Sun takes two weeks to cross.","There's no air, so the sky is black even at noon."],
+ Mercury:['One day here, noon to noon, lasts 176 Earth days. That is two of its years.',"The orbit is so oval that near its closest point the Sun stops, backs up a little, then carries on. There's no air, so the sky is black even at noon."],
+ Venus:["The real ground is under clouds so thick you'd never see the Sun, let alone a star. So here you float above them.",'Venus spins backward, very slowly. The Sun rises in the west, and one day lasts 117 Earth days.'],
+ Mars:['Phobos circles faster than Mars spins, so it rises in the west and sets in the east, often twice a day. Deimos does the opposite: it hangs around for more than two days at a time.','A Mars day is 24 hours and 40 minutes. The dust makes the day sky tan and the sunset blue. Yes, backward from ours.','Look for Earth. It never gets far from the Sun, the way Venus does for us.'],
+ Jupiter:['Jupiter spins once every 10 hours, so everything crosses the sky in about 5.',"There's no ground. You're floating at the tops of the clouds.",'The inner moons pass through Jupiter\'s shadow on nearly every lap, so they often blink out at night.'],
+ Saturn:['The rings circle the equator, so from here they make an arch. Move toward the equator and they thin to a line. Go close to a pole and they drop below the horizon.','The dark bite in the arch at night is Saturn\'s own shadow.',"There's no ground. You're floating at the tops of the clouds."],
+ Uranus:['Uranus is tipped on its side. The poles get about 42 years of sunlight, then 42 years of dark. The Sun circles around instead of going over.','The five big moons circle the equator, so their orbits stand on end too.',"There's no ground. You're floating at the tops of the clouds."],
+ Neptune:["The Sun is 30 times farther than it is from Earth. It's a bright point, but still lights the place hundreds of times better than our full Moon does.",'Triton orbits backward, the only big moon that does. It was probably captured.',"There's no ground. You're floating at the tops of the clouds."]};
+function worldWhy(){const n=S.w.n,w=WHY[n];$('#whyH').textContent=`Standing on ${theW(n)}`;$('#whyB').innerHTML=[...w,`Where everything sits in the sky is real for this date. The ground${WLD[n].gas?' clouds are':' is'} made up. The Sun${w0(n)?' and moons are':' is'} drawn 6 times bigger than real life, all by the same amount, because they'd be hard to see on a phone. Zoom in and that fades to true size.`,...(n==='Saturn'?["Saturn has hundreds of moons. This shows five of the biggest seven. Rhea and Mimas are missing for now."]:[])].map(t=>`<p>${t}</p>`).join('');$('#tours').innerHTML='<button class="line" data-more="w"><span>See all the worlds</span><svg width="18" height="18" viewBox="0 0 24 24" style="flex:none;opacity:.55"><path d="M9 5l7 7-7 7"/></svg></button>'}
+const worldRow=n=>`<button class="line" data-w="${n}" aria-current="${!!S.w&&S.w.n===n}"><span class="wr"><i class="dot" style="background:${WLD[n].c}"></i><span>${n==='Moon'?'The Moon':n}<small>${WLD[n].d}</small></span></span></button>`;
+function listWorlds(){$('#wlist').innerHTML=(S.w?`<div class="group"><div class="line lat"><div><label for="wlat">How far north or south</label><span class="v" id="wlatv">${latS(S.w.lat)}</span></div><input type="range" id="wlat" min="-88" max="88" step="1" value="${S.w.lat}"></div><button class="line" data-w="Home"><span>Back to Earth</span></button></div>`:'')+`<div class="group">${WN.map(worldRow).join('')}</div>`;const r=$('#wlat');if(r)r.oninput=()=>{S.w.lat=+r.value;wd=null;S.wa=wAim(wNow());if(S.face==='free')S.face='auto';lastTrack='';$('#wlatv').textContent=latS(S.w.lat);poke();save()}}
+function openWorlds(){listWorlds();sheet('sWorld')}

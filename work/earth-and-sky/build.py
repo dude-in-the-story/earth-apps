@@ -11,7 +11,9 @@ for mark, text in (('/*DATA*/', rd('data/data.js')),
                    ('/*STARS*/', rd('src/stars.js')),
                    ('/*FLIGHTS*/', rd('src/flights.js')),
                    ('/*ORBIT*/', rd('src/orbit.js')),
-                   ('/*MISSIONS*/', rd('src/missions.js'))):
+                   ('/*MISSIONS*/', rd('src/missions.js')),
+                   ('/*MOONS*/', rd('src/moons.js')),
+                   ('/*WORLDS*/', rd('src/worlds.js'))):
     assert page.count(mark) == 1, mark
     page = page.replace(mark, text)
 open('dev.html', 'w', encoding='utf-8').write(page)

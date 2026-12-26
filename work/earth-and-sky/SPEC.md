@@ -56,6 +56,19 @@ Ride along on a real flight. The top pane is a map and the bottom pane is the vi
 
 Paths come from NASA/JPL Horizons positions, joined with two-body gravity. Close to a planet the path is the actual flyby curve, using the real distance and time. Say so plainly where something isn't real: Apollo 11 is rebuilt from its timeline, Europa Clipper after today is the plan, and satellites in orbit have the right orbit but not a live position.
 
+### Other worlds
+
+Stand on the Moon or any planet and look up. It opens from the list, or by searching for the world where you'd pick a place.
+
+- **Your sky:** the Sun, that world's moons, every other planet and the stars, where they'd really be. Saturn's rings arch over the sky. Moons in their planet's shadow go dark.
+- **Space:** Moons shows their orbits, spaced out to fit. Close-up shows the globe and where you're standing.
+- **Time:** the slider is one local day, noon to noon, whatever that lasts there. Play speeds along at one local day every 12 seconds.
+- **Finding things:** the compass lists that world's moons, the Sun and the planets. Moons that are up but out of view are named at the edge.
+- **Size:** the Sun and moons are drawn 6 times bigger, all by the same amount, and shrink to true size as you zoom in.
+- **Made up, and says so:** the ground, clouds and sky colors. Venus is seen from above its clouds, because nothing is visible from under them. The gas giants have no ground, so you float at the cloud tops.
+
+Moons: Phobos and Deimos; Io, Europa, Ganymede and Callisto; Enceladus, Tethys, Dione, Titan and Iapetus; Miranda, Ariel, Umbriel, Titania and Oberon; Triton.
+
 ### Eclipses
 
 Eclipses opens a list to pick from: solar, lunar and selenelion. Each row says what you would see from your own place.

@@ -8,7 +8,7 @@ const WOB=[{n:'Proxima Centauri',ra:hms(14,29,42.95),dec:dms(-62,40,46.1),px:768
 const POL=276,TRAILS=[1,3,6,12,24];
 const starAt=n=>n==='Polaris'?eqj()(starEq[POL]):null;
 const skyAl=q=>S.sub==='stars'?-25:altOf(q.v);
-const target=(n,q)=>n==='Polaris'?enu(starAt(n),q):n==='Sun'?enu(q.d,q):n==='Moon'?(()=>{const v=enu(moonOf(q),q);v[2]-=1;return norm(v)})():enu(norm(plOf(q,n)),q);
+const target=(n,q)=>S.w?wTarget(n):n==='Polaris'?enu(starAt(n),q):n==='Sun'?enu(q.d,q):n==='Moon'?(()=>{const v=enu(moonOf(q),q);v[2]-=1;return norm(v)})():enu(norm(plOf(q,n)),q);
 const loopMode=()=>S.sub==='planets'&&S.mode==='year',wobMode=()=>S.sub==='stars'&&S.mode==='year';
 
 /* one shader draws any planet: C is its center in planet radii, L points at the Sun, N is its north pole, X its zero meridian */
@@ -116,8 +116,9 @@ function drawPaths(x,pr){for(const n of S.pls){const v=once('pp'+n,day0()+wi()+S
 // face wherever the most chosen planets fit in view at once
 function flock(q){const L=upNow(q);let b=null;for(const o of L){const N=L.filter(k=>Math.abs(w180(k.az-o.az))<27&&Math.abs(k.a-o.a)<32),s=N.length+N.reduce((t,k)=>t+k.a,0)/900;if(!b||s>b.s)b={s,m:norm(N.reduce((t,k)=>add(t,k.v),[0,0,0]))}}return b&&b.m}
 // the ones up there but out of view, named at the edge you'd turn toward
-function drawEdges(x,pr,w,h,q){const L=[],Rr=[];for(const o of upNow(q)){const p=pr(lift(o.v));if(p&&p[0]>8&&p[0]<w-8&&p[1]>4&&p[1]<h)continue;(w180(o.az-V.az)>0?Rr:L).push(o)}
-  [[L,0],[Rr,1]].forEach(([A0,r])=>A0.sort((a,b)=>Math.abs(w180(a.az-V.az))-Math.abs(w180(b.az-V.az))).forEach((o,i)=>{const X=r?w-14:14,Y=Math.max(118,h*.36)+i*21,c=PL[o.n].c;if(Y>h-70)return;x.strokeStyle=c;x.lineWidth=2;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(X-(r?3:-3),Y-5);x.lineTo(X+(r?2:-2),Y);x.lineTo(X-(r?3:-3),Y+5);x.stroke();text(x,o.n,r?X-10:X+10,Y,{al:r?'right':'left',z:13,w:600,c})}))}
+function drawEdges(x,pr,w,h,q){sideTags(x,pr,w,h,upNow(q).map(o=>({n:o.n,v:lift(o.v),az:o.az,c:PL[o.n].c})))}
+function sideTags(x,pr,w,h,list){const L=[],Rr=[];for(const o of list){const p=pr(o.v);if(p&&p[0]>8&&p[0]<w-8&&p[1]>4&&p[1]<h)continue;(w180(o.az-V.az)>0?Rr:L).push(o)}
+  [[L,0],[Rr,1]].forEach(([A0,r])=>A0.sort((a,b)=>Math.abs(w180(a.az-V.az))-Math.abs(w180(b.az-V.az))).forEach((o,i)=>{const X=r?w-14:14,Y=Math.max(118,h*.36)+i*21,c=o.c;if(Y>h-70)return;x.strokeStyle=c;x.lineWidth=2;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(X-(r?3:-3),Y-5);x.lineTo(X+(r?2:-2),Y);x.lineTo(X-(r?3:-3),Y+5);x.stroke();text(x,o.n,r?X-10:X+10,Y,{al:r?'right':'left',z:13,w:600,c})}))}
 function solo(n){const was=S.pls;setPls([n]);sync();toast(`Just ${n}`,'Undo',()=>{setPls(was);sync()})}
 
 /* ---------- star wobble ---------- */

@@ -11,13 +11,15 @@ Last updated December 26, 2026.
 - **Planets:** all seven, in a checklist with select all and deselect all, telescope view with real phase, tilt and size, and the yearly path with the backward loop
 - **Stars:** live star trails of 1 to 24 hours, and yearly parallax and aberration for six stars
 - **Missions:** 11 real flights and 9 satellites, each with a map and a view from on board, a slider, and a button that flies to the next stop in 5 seconds
+- **Other worlds:** stand on the Moon or any planet, with its moons, Saturn's rings, sunrises, and the other planets
 - **Finder:** in the compass, points you to Polaris, the Sun, the Moon or a planet
 - **Lens:** natural by default (straight lines stay straight), wide and fisheye in the compass
 - **Picker:** the subject name at the top opens a list
 
 ## Next
 
-1. **Phone feedback:** everything here has only been run in a simulated phone browser.
+1. **Rhea and Mimas:** two moons of Saturn still to add. NASA's site was limiting requests. Put their positions in `data/moon_points.py` and run `data/fit_moons.py`.
+2. **Phone feedback:** everything here has only been run in a simulated phone browser.
 
 ## Decisions
 
@@ -41,6 +43,7 @@ Last updated December 26, 2026.
 - Flyby distances and times were typed in from published mission facts. Only the Voyager ones were checked against a NASA table this time.
 - Europa Clipper's Earth flyby time (December 3, 2026) is accurate to the day, not the hour.
 - Planets are painted, not photographed. Only Earth and the Moon use real pictures, and the clouds are a sample.
-- Saturn's, Uranus's and Neptune's moons aren't drawn. Jupiter's four big ones are.
+- Moon positions for Mars, Saturn, Uranus and Neptune are orbits fitted to NASA positions for 2027. They match to about 1 degree then, and drift the further you go from it. Phobos drifts most.
+- On missions, only Jupiter's four big moons are drawn.
 - Skylines and hills are stand-ins, not the real ones.
 - Coast directions come from a map with about 20 km per pixel, so small bays and islands are missed.

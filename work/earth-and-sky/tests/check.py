@@ -30,6 +30,13 @@ ok('Flybys at the real distance and time', all(abs(f[2]) < .02 and (abs(f[3]) < 
 ok('Flight paths have no jumps', r['jump'] < .02, (r['jump'], r['jumpAt']))
 ok('Voyager 1 about 173 AU away, Dec 2026', abs(r['v1'] - 173) < 1, r['v1']); ok('Parker 6.9 million km from the Sun', abs(r['parker'] / 6.87e6 - 1) < .01, r['parker'])
 ok('Apollo 11 never closer than its Moon orbit', r['apollo'] > 1840, r['apollo']); ok('Artemis II about 413,000 km out', abs(r['artemis'] - 413100) < 1500, r['artemis'])
+r = suite('worlds.js')
+ok('Moons vs NASA positions, under 2 deg', max(r['moons'].values()) < 2, r['moons'])
+# Mars: 88 days past its September 30, 2026 spring equinox, about 42 degrees around the Sun, so asin(sin 25.2 * sin 42) = 16.5
+ok('Where the Sun is overhead: Mars 16.5N, Saturn 9S, Uranus 74N', abs(r['sub']['Mars'] - 16.5) < 1.5 and abs(r['sub']['Saturn'] + 9) < 3 and abs(r['sub']['Uranus'] - 74) < 4, r['sub'])
+ok('One day on each world is 24 local hours', max(r['day'].values()) < .1, r['day'])
+ok('Phobos rises in the west, Deimos in the east', r['rise'][0] > 180 and r['rise'][1] < 180, r['rise'])
+ok('Earth overhead from the middle of the Moon', r['earth'] < 11, r['earth'])
 with page() as g:
     def tap(q): g.click(q); g.wait_for_timeout(350)
     sub = lambda b: (tap('#subj'), tap(f'#blist [data-b={b}]'))
@@ -46,6 +53,12 @@ with page() as g:
     sub('planets'); tap('#pick'); tap('#klist [data-all="0"]'); a0 = g.evaluate('__es.S.pls.length'); tap('#klist [data-all="1"]'); a7 = g.evaluate('__es.S.pls.length'); tap('#klist [data-tg=Venus]'); a6 = g.evaluate('__es.S.pls.length'); tap('#klist [data-only=Jupiter]'); ok('Planet checklist: none, all, one off, only one', [a0, a7, a6, g.evaluate('__es.S.pls')] == [0, 7, 6, ['Jupiter']], [a0, a7, a6]); tap('#sPick .done'); tap('#viewseg [data-v="0"]'); tap('#modeseg [data-m=year]'); tap('#why'); tap('#tours [data-i="0"]'); ok('Planets', st()[:2] == ['planets', 'year'], st())
     sub('stars'); tap('#modeseg [data-m=day]'); tap('#pick'); tap('#modeseg [data-m=year]'); tap('#place'); tap('#klist [data-i="2"]'); tap('#why'); tap('#tours [data-i="1"]'); ok('Stars', st()[:2] == ['stars', 'day'], st())
     tap('#cbtn'); tap('#finds [data-t=Polaris]'); sub('sun'); ok('Finder and back to the Sun', st()[0] == 'sun', st())
+    for k in ('Moon', 'Mars', 'Saturn', 'Uranus'):
+        tap('#subj'); tap('#blist [data-b=wld]'); g.locator(f'#wlist [data-w={k}]').click(); g.wait_for_timeout(500); tap('#why'); tap('#sWhy .done'); tap('#play'); g.wait_for_timeout(300); tap('#play'); tap('#cbtn'); tap('#dirs [data-f="90"]'); tap('#finds [data-t=Sun]')
+        ok('Stand on ' + k, g.evaluate('__es.S.w&&__es.S.w.n') == k, k)
+    f0 = g.evaluate("(()=>{__es.wScrub(.25);return __es.lstOf(__es.S.w,__es.S.t)})()"); ok('Slider sets the local time', abs(f0 - 6) < .1, f0)
+    tap('#place'); tap('#wlist [data-w=Home]'); ok('Back to Earth', g.evaluate('__es.S.w') is None, '')
+    tap('#place'); g.fill('#q', 'mars'); tap('#plist [data-w=Mars]'); ok('Search finds Mars', g.evaluate('__es.S.w.n') == 'Mars', ''); tap('#nexts'); ok('Yellow button goes home', g.evaluate('__es.S.w') is None, '')
     ms = lambda: g.evaluate("[__es.S.ms&&__es.S.ms.m.id,__es.S.mu]")
     for k in ('voyager1', 'apollo11', 'parker', 'iss'):
         tap('#subj'); tap('#blist [data-b=mis]'); g.locator(f'#mlist [data-m={k}]').click(); g.wait_for_timeout(400); ok('Board ' + k, ms() == [k, 0], ms())

@@ -1,0 +1,8 @@
+(()=>{const e=__es,o={moons:{},sub:{},day:{}},jd=x=>(x-2440587.5)*864e5,ang=(a,b)=>Math.acos(Math.min(1,a.reduce((t,x,i)=>t+x*b[i],0)/Math.hypot(...a)/Math.hypot(...b)))*57.29578,T=Date.UTC(2026,11,27);
+// NASA/JPL Horizons positions, km, J2000 ecliptic
+const N=[['Phobos',2461474.5,-8085.5,2487.2,4064],['Phobos',2461766.5,7728.2,4078.6,-3762.5],['Deimos',2461474.5,12393.2,19456.7,-4234.7],['Titan',2461474.5,929658.6,630925.7,-417750.9],['Enceladus',2461547.5,74711,-204002,99690],['Tethys',2461620.5,279191,69573,-63595],['Dione',2461693.5,241699,-266638,116348],['Iapetus',2461766.5,-3458821,1079765,446737],['Miranda',2461620.5,-115661,40035,43147],['Ariel',2461693.5,-126638,46461,135241],['Umbriel',2461474.5,79481,-51898,-249574],['Titania',2461620.5,-351157,109732,235203],['Oberon',2461547.5,-499148,66829,-295081],['Triton',2461693.5,-300669,-129608,136561]];
+for(const[n,j,...p]of N)o.moons[n]=Math.max(o.moons[n]||0,+ang(e.moonAt(e.MOONS.find(m=>m[0]===n),jd(j)),p).toFixed(2));
+for(const n of e.WN){const W={n,lat:0,lon:0},w=e.standOn(W,T);o.sub[n]=+(Math.asin(w.B.Z.reduce((t,x,i)=>t+x*w.sd[i],0))*57.29578).toFixed(1);const a=e.lstOf(W,T),L=e.WLD[n].day,b=e.lstOf(W,T+L);let d=Math.abs(((b-a+36)%24)-12);const m=e.lstOf(W,T+L*.1);if(((m-a+24)%24)>12)d=99;o.day[n]=+d.toFixed(2)}
+o.rise=['Phobos','Deimos'].map(k=>{const W={n:'Mars',lat:0,lon:0};let p=null;for(let t=T;t<T+6*864e5;t+=6e5){const m=e.standOn(W,t).near.find(x=>x.n===k);if(p&&p.a<0&&m.a>=0)return Math.round(m.az);p=m}});
+o.earth=0;for(let i=0;i<27;i++)o.earth=Math.max(o.earth,90-e.standOn({n:'Moon',lat:0,lon:0},T+i*864e5).near[0].a);
+return JSON.stringify(o)})()
