@@ -8,7 +8,7 @@ Last updated December 26, 2026.
 - **Moon:** phases, tilted orbit, 24-hour Moon and finder, month view, correct face and tilt for the place
 - **Eclipses:** solar, lunar and selenelion lists, both views, a good spot or your own place
 - **Ground:** satellite color, real coast directions, generic skylines and hills
-- **Planets:** the five you can see, telescope view with real phase, tilt and size, and the yearly path with the backward loop
+- **Planets:** all seven, in a checklist with select all and deselect all, telescope view with real phase, tilt and size, and the yearly path with the backward loop
 - **Stars:** live star trails of 1 to 24 hours, and yearly parallax and aberration for six stars
 - **Missions:** 11 real flights and 9 satellites, each with a map and a view from on board, a slider, and a button that flies to the next stop in 5 seconds
 - **Finder:** in the compass, points you to Polaris, the Sun, the Moon or a planet

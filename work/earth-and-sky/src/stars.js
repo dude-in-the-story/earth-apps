@@ -1,5 +1,5 @@
 /* ---------- planets and stars ---------- */
-const PL={Mercury:{k:1,a:.387,R:2439.7,c:'#d8c8b4',day:88,win:44,mean:'close to the Sun, so catch it low at dusk or dawn',l2:'Low and bright, near the horizon'},Venus:{k:2,a:.723,R:6051.8,c:'#fff3cf',day:225,win:47,mean:'the brightest thing after the Sun and Moon',l2:'Brighter than any star'},Mars:{k:4,a:1.524,R:3389.5,c:'#ff9c6e',day:687,win:27,mean:'steady and rusty orange',l2:'Steady, and rusty orange'},Jupiter:{k:5,a:5.203,R:69911,c:'#f7dfb6',day:4333,win:15,mean:'very bright, steady and cream colored',l2:'Very bright and steady'},Saturn:{k:6,a:9.537,R:58232,c:'#f1dfa4',day:10759,win:11,mean:'steady and pale gold',l2:'Steady, and pale gold'}};
+const PL={Mercury:{k:1,a:.387,R:2439.7,c:'#d8c8b4',day:88,win:44,mean:'close to the Sun, so catch it low at dusk or dawn',l2:'Low and bright, near the horizon'},Venus:{k:2,a:.723,R:6051.8,c:'#fff3cf',day:225,win:47,mean:'the brightest thing after the Sun and Moon',l2:'Brighter than any star'},Mars:{k:4,a:1.524,R:3389.5,c:'#ff9c6e',day:687,win:27,mean:'steady and rusty orange',l2:'Steady, and rusty orange'},Jupiter:{k:5,a:5.203,R:69911,c:'#f7dfb6',day:4333,win:15,mean:'very bright, steady and cream colored',l2:'Very bright and steady'},Saturn:{k:6,a:9.537,R:58232,c:'#f1dfa4',day:10759,win:11,mean:'steady and pale gold',l2:'Steady, and pale gold'},Uranus:{k:7,a:19.19,R:25362,c:'#b5eaf0',day:30687,win:5,mean:'pale blue-green and very faint, so bring binoculars',l2:'Very faint. Use binoculars'},Neptune:{k:8,a:30.07,R:24622,c:'#8fb4ff',day:60190,win:4,mean:'too faint for your eyes alone, so bring a telescope',l2:'Too faint without a telescope'}};
 const PN=Object.keys(PL);
 // where a planet appears from Earth, in AU, in the same frame as everything else
 const plOf=(q,n)=>{q.pl=q.pl||{};if(!q.pl[n]){const v=A.GeoVector(n,A.MakeTime(new Date(q.ms)),true);q.pl[n]=eqj()([v.x,v.y,v.z])}return q.pl[n]};
@@ -57,30 +57,68 @@ void main(){vec2 p=(gl_FragCoord.xy-cen)/foc;vec3 d=normalize(F+G*p.x+U*p.y);flo
 const axesOf=(n,ms)=>{const a=A.RotationAxis(n,A.MakeTime(new Date(ms))),Z=[a.north.x,a.north.y,a.north.z],p=norm([-Z[1],Z[0],0]),m=cross(Z,p),w=a.spin*D;return[Z,add(mul(p,Math.cos(w)),mul(m,Math.sin(w)))]};
 
 /* ---------- space, for planets: the chosen one as a telescope shows it ---------- */
-let scopeNote='';
-function drawScope(){const W=oS.width,H=oS.height;if(W<4||H<4)return;const x=xS,sc=dpr,w=W/sc,h=H/sc,q=cur,g=sGL.g,n=S.pl,P=PL[n],v=plOf(q,n),r=len(v),F=norm(v),G=norm(cross(F,[0,0,1])),U=cross(G,F),J=eqj();
-  g.viewport(0,0,W,H);const u={res:[W,H],cen:[W/2,H*.52],foc:Math.min(w,h)*1.4*sc,F,G,U};sGL.quad(pBG,u);sGL.stars({...u,M:matOf(J),px:sc,mode:0,vis:.45});
-  const ang=2*Math.asin(P.R/(r*149597870.7))*R*3600,best={Mercury:12.5,Venus:63,Mars:25.5,Jupiter:50,Saturn:20.8}[n],px=Math.max(9,Math.min(w,h)*(n==='Saturn'?.17:.31)*ang/best),D0=60,foc=px*Math.sqrt(D0*D0-1),[Z,X]=axesOf(n,q.ms).map(J),L=norm(sub(mul(q.d,q.r),v));
-  sGL.quad(pPs,{...u,foc:foc*sc,C:mul(F,D0),L,N:Z,X,kind:P.k,tint:[1,1,1],day:0,night:1,sea:2,moon:3,cloud:4});
-  x.setTransform(sc,0,0,sc,0,0);x.clearRect(0,0,w,h);const lit=(1+dot(norm(mul(v,-1)),L))/2;scopeNote=`${n} through a telescope, ${Math.round(lit*100)}% lit`;
-  text(x,scopeNote,w/2,h-74,{al:'center',z:13,c:'rgba(255,255,255,.85)'})}
+const BEST={Mercury:12.5,Venus:63,Mars:25.5,Jupiter:50,Saturn:20.8,Uranus:4.1,Neptune:2.4};
+function drawScope(){const W=oS.width,H=oS.height;if(W<4||H<4)return;const x=xS,sc=dpr,w=W/sc,h=H/sc,q=cur,g=sGL.g,J=eqj(),one=S.pls.length===1,look=v=>{const F=norm(v),G=norm(cross(F,[0,0,1]));return{F,G,U:cross(G,F)}};
+  g.viewport(0,0,W,H);const u={res:[W,H],cen:[W/2,H*.52],foc:Math.min(w,h)*1.4*sc,...look(plOf(q,S.pl))};sGL.quad(pBG,u);sGL.stars({...u,M:matOf(J),px:sc,mode:0,vis:one?.45:.25});x.setTransform(sc,0,0,sc,0,0);x.clearRect(0,0,w,h);
+  cellsS=one?[]:grid(S.pls,8,64,w-16,h-132,1);
+  for(const c of one?[{n:S.pl,x:0,y:0,w,h}]:cellsS){const n=c.n,P=PL[n],v=plOf(q,n),r=len(v),b=look(v),ang=2*Math.asin(P.R/(r*149597870.7))*R*3600,m=one?Math.min(w,h):Math.min(c.w,c.h-24)*1.4,px=Math.max(one?9:5,m*(n==='Saturn'?.17:.31)*ang/BEST[n]),D0=60,foc=px*Math.sqrt(D0*D0-1),[Z,X]=axesOf(n,q.ms).map(J),L=norm(sub(mul(q.d,q.r),v)),cx=c.x+c.w/2,cy=one?h*.48:c.y+(c.h-26)/2,lit=Math.round((1+dot(norm(mul(v,-1)),L))*50);
+    if(!one){g.enable(g.SCISSOR_TEST);g.scissor(Math.max(0,c.x*sc),Math.max(0,H-(c.y+c.h)*sc),c.w*sc,c.h*sc)}
+    sGL.quad(pPs,{...u,...b,cen:[cx*sc,H-cy*sc],foc:foc*sc,C:mul(b.F,D0),L,N:Z,X,kind:P.k,tint:[1,1,1],day:0,night:1,sea:2,moon:3,cloud:4});if(!one)g.disable(g.SCISSOR_TEST);
+    if(one)text(x,`${n} through a telescope, ${lit}% lit`,w/2,h-74,{al:'center',z:13,c:'rgba(255,255,255,.85)'});
+    else{text(x,n,cx,c.y+c.h-20,{al:'center',z:12,w:650});text(x,`${lit}% lit`,cx,c.y+c.h-6,{al:'center',z:11,c:'rgba(255,255,255,.7)'})}}
+  if(!S.pls.length)text(x,'No planets picked',w/2,h/2,{al:'center',z:15,c:'rgba(255,255,255,.7)'})}
 const plOrbit=n=>once('po'+n,n+Math.floor(S.t/(2000*DAY)),()=>{const J=eqj(),N=140;return Array.from({length:N+1},(_,i)=>{const v=A.HelioVector(n,A.MakeTime(new Date(S.t+(i/N-.5)*PL[n].day*DAY)));return J([v.x,v.y,v.z])})});
 
 /* ---------- the sky held still against the stars: a planet's loop ---------- */
 const lamOf=v=>Math.atan2(v[1],v[0])*R;
-const plYear=()=>{const y=loc().getUTCFullYear();return once('ply',S.pl+y,()=>{const a=Date.UTC(y,0,1)-130*DAY,o=[];for(let i=0;i<=625;i+=2){const z={ms:a+i*DAY},v=norm(plOf(z,S.pl));o.push({ms:z.ms,v})}
+const plYear=(n=S.pl)=>{const y=loc().getUTCFullYear();return once('ply'+n,y,()=>{const a=Date.UTC(y,0,1)-130*DAY,o=[];for(let i=0;i<=625;i+=2){const z={ms:a+i*DAY},v=norm(plOf(z,n));o.push({ms:z.ms,v})}
   for(let i=1;i<o.length-1;i++)o[i].back=w180(lamOf(o[i+1].v)-lamOf(o[i-1].v))<0;o[0].back=o[1].back;o[o.length-1].back=o[o.length-2].back;return o})};
+const backing=(n,ms)=>{const Y=plYear(n);return Y[Math.max(0,Y.findIndex(o=>o.ms>=ms))].back};
 function retro(){const o=plYear(),y=loc().getUTCFullYear(),r=[];let s=null;for(const p of o){if(p.back&&!s)s=p.ms;if(!p.back&&s){r.push([s-DAY,p.ms-DAY]);s=null}}return r.filter(([a,b])=>new Date(b).getUTCFullYear()>=y&&new Date(a).getUTCFullYear()<=y)}
 const md=ms=>{const d=new Date(ms);return MON[d.getUTCMonth()].slice(0,3)+' '+d.getUTCDate()};
 function starFrame(F,s,w,h){const G=norm(cross(F,[0,0,1])),U=cross(G,F),cx=w/2,cy=h*.56;return{F,G,U,p:v=>{const z=dot(v,F);return z<.12?null:[cx+s*dot(v,G)/z,cy-s*dot(v,U)/z]},cx,cy}}
-function drawLoop(){const W=oK.width,H=oK.height;if(W<4||H<4)return;const x=xK,sc=dpr,w=W/sc,h=H/sc,q=cur,P=PL[S.pl],J=eqj(),Y=plYear(),near=Y.filter(o=>Math.abs(o.ms-q.ms)<100*DAY),F=norm(near.reduce((a,o)=>add(a,o.v),[0,0,0])),s=(Math.min(w,h*1.5)/2)/Math.tan(P.win*D)*S.zoomL,f=starFrame(F,s,w,h),g=kGL.g;
-  g.viewport(0,0,W,H);const u={res:[W,H],cen:[f.cx*sc,H-f.cy*sc],foc:s*sc,F:f.F,G:f.G,U:f.U};kGL.quad(pBK,u);kGL.stars({...u,M:matOf(J),px:sc,mode:0,vis:1});
-  x.setTransform(sc,0,0,sc,0,0);x.clearRect(0,0,w,h);const pts=Y.map(o=>f.p(o.v));
-  for(const i in STAR_NAMES){const p=f.p(J(starEq[i]));if(p&&p[1]>90&&p[0]>0&&p[0]<w-50)text(x,STAR_NAMES[i],p[0]+8,p[1],{z:12,c:'rgba(225,234,255,.6)'})}
-  stroke(x,pts,'rgba(207,227,255,.5)',1.8);stroke(x,pts.map((p,i)=>Y[i].back?p:null),'#ff8a4c',3.4);
-  let lx=-99,ly=0;Y.forEach((o,i)=>{const d=new Date(o.ms);if(d.getUTCDate()>2||!pts[i])return;const p=pts[i];if(p[0]<0||p[0]>w)return;disc(x,p,2.6,'#fff');if(Math.hypot(p[0]-lx,p[1]-ly)<34)return;lx=p[0];ly=p[1];text(x,MON[d.getUTCMonth()].slice(0,3),p[0],p[1]+13,{al:'center',z:11,c:'rgba(255,255,255,.75)'})});
-  const sp=f.p(q.d);if(sp&&sp[0]>-20&&sp[0]<w+20){disc(x,sp,11,'#fff1c4');text(x,'Sun',sp[0],sp[1]+22,{al:'center',z:12,c:'#ffe2a0'})}
-  const p=f.p(norm(plOf(q,S.pl)));if(p){const G=x.createRadialGradient(p[0],p[1],2,p[0],p[1],20);G.addColorStop(0,P.c);G.addColorStop(1,'rgba(255,255,255,0)');x.globalAlpha=.6;disc(x,p,20,G);x.globalAlpha=1;disc(x,p,6,P.c);text(x,S.pl,p[0],p[1]-18,{al:'center',z:14,w:650})}}
+// one planet's path in one box. With several planets, each gets a box of its own
+function loopIn(n,c,small){const x=xK,sc=dpr,H=oK.height,q=cur,P=PL[n],J=eqj(),Y=plYear(n),near=Y.filter(o=>Math.abs(o.ms-q.ms)<100*DAY),F=norm(near.reduce((a,o)=>add(a,o.v),[0,0,0])),s=(Math.min(c.w,c.h*(small?2.6:1.5))/2)/Math.tan(P.win*D)*S.zoomL,G=norm(cross(F,[0,0,1])),U=cross(G,F),cx=c.x+c.w/2,cy=c.y+c.h*(small?.58:.56),pr=v=>{const z=dot(v,F);return z<.12?null:[cx+s*dot(v,G)/z,cy-s*dot(v,U)/z]},g=kGL.g;
+  if(small){g.enable(g.SCISSOR_TEST);g.scissor(c.x*sc,H-(c.y+c.h)*sc,c.w*sc,c.h*sc)}kGL.stars({res:[oK.width,H],cen:[cx*sc,H-cy*sc],foc:s*sc,F,G,U,M:matOf(J),px:sc,mode:0,vis:small?.8:1});if(small)g.disable(g.SCISSOR_TEST);
+  x.save();if(small){x.beginPath();x.roundRect(c.x,c.y,c.w,c.h,12);x.fillStyle='rgba(140,170,255,.06)';x.fill();x.strokeStyle='rgba(255,255,255,.14)';x.lineWidth=1;x.stroke();x.clip()}const pts=Y.map(o=>pr(o.v)),X1=c.x+c.w;
+  if(!small)for(const i in STAR_NAMES){const p=pr(J(starEq[i]));if(p&&p[1]>90&&p[0]>0&&p[0]<c.w-50)text(x,STAR_NAMES[i],p[0]+8,p[1],{z:12,c:'rgba(225,234,255,.6)'})}
+  stroke(x,pts,'rgba(207,227,255,.5)',small?1.4:1.8);stroke(x,pts.map((p,i)=>Y[i].back?p:null),'#ff8a4c',small?2.4:3.4);
+  if(!small){let lx=-99,ly=0;Y.forEach((o,i)=>{const d=new Date(o.ms);if(d.getUTCDate()>2||!pts[i])return;const p=pts[i];if(p[0]<0||p[0]>c.w)return;disc(x,p,2.6,'#fff');if(Math.hypot(p[0]-lx,p[1]-ly)<34)return;lx=p[0];ly=p[1];text(x,MON[d.getUTCMonth()].slice(0,3),p[0],p[1]+13,{al:'center',z:11,c:'rgba(255,255,255,.75)'})})}
+  const sp=pr(q.d);if(sp&&sp[0]>c.x-20&&sp[0]<X1+20){disc(x,sp,small?6:11,'#fff1c4');text(x,'Sun',sp[0],sp[1]+(small?14:22),{al:'center',z:small?10:12,c:'#ffe2a0'})}
+  const p=pr(norm(plOf(q,n)));if(p){const k=small?.62:1,g2=x.createRadialGradient(p[0],p[1],2*k,p[0],p[1],20*k);g2.addColorStop(0,P.c);g2.addColorStop(1,'rgba(255,255,255,0)');x.globalAlpha=.6;disc(x,p,20*k,g2);x.globalAlpha=1;disc(x,p,6*k,P.c);if(!small)text(x,n,p[0],p[1]-18,{al:'center',z:14,w:650})}
+  if(small)text(x,n,c.x+10,c.y+13,{z:12,w:650,c:backing(n,q.ms)?'#ffb18a':'#fff'});x.restore()}
+function drawLoop(){const W=oK.width,H=oK.height;if(W<4||H<4)return;const x=xK,sc=dpr,w=W/sc,h=H/sc,g=kGL.g,L=S.pls;g.viewport(0,0,W,H);kGL.quad(pBK,{res:[W,H]});x.setTransform(sc,0,0,sc,0,0);x.clearRect(0,0,w,h);
+  if(L.length===1){cellsK=[];return loopIn(L[0],{x:0,y:0,w,h})}cellsK=grid(L,10,98,w-20,h-110,2.4,8);for(const c of cellsK)loopIn(c.n,c,true)}
+
+/* ---------- several planets at once ---------- */
+const PN5=PN.filter(n=>n!=='Uranus'&&n!=='Neptune'),many=()=>S.sub==='planets'&&S.pls.length!==1;
+function setPls(L){S.pls=PN.filter(n=>L.includes(n));if(S.pls.length&&!S.pls.includes(S.pl))S.pl=S.pls[0];S.zoomL=1;S.find=null;S.face='auto';lastTrack=''}
+const plName=()=>{const L=S.pls;return!L.length?'Choose planets':L.length<3?L.join(' and '):L.length===PN.length?`All ${L.length} planets`:`${L.length} planets`};
+let cellsS=[],cellsK=[];
+// boxes that fill the space as evenly as they can. ar is how wide a box likes to be for its height
+function grid(L,x0,y0,w,h,ar,gap=0){const n=L.length;if(!n||w<20||h<20)return[];let b=null;for(let c=1;c<=n;c++){const r=Math.ceil(n/c),s=Math.min(w/c/ar,h/r)*(1-.04*(c*r-n));if(!b||s>b.s)b={s,c,r}}
+  const cw=w/b.c,ch=h/b.r;return L.map((m,i)=>{const r=Math.floor(i/b.c),k=Math.min(b.c,n-r*b.c);return{n:m,x:x0+(w-k*cw)/2+(i%b.c)*cw+gap/2,y:y0+r*ch+gap/2,w:cw-gap,h:ch-gap}})}
+// Neptune is 78 times farther out than Mercury, so when both kinds are on, distances are squeezed to fit
+const squeezeWant=()=>{if(S.sub!=='planets'||S.pls.length<2)return 1;const a=S.pls.map(n=>PL[n].a);return Math.max(...a)/Math.min(1,...a)>6?.5:1},squeeze=v=>S.gm>.999?v:mul(v,Math.pow(len(v),S.gm-1));
+// names that move out of each other's way
+function tagger(x){const used=[];return(t,p,r,o)=>{const z=o.z||12,w=t.length*z*.56;for(const[al,X,Y]of[['center',p[0],p[1]+r+z*.8],['center',p[0],p[1]-r-z*.7],['left',p[0]+r+5,p[1]],['right',p[0]-r-5,p[1]]]){const l=al==='center'?X-w/2:al==='left'?X:X-w,b=[l,Y-z*.55,l+w,Y+z*.55];if(used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1]))continue;used.push(b);text(x,t,X,Y,{...o,al});return}}}
+function drawOrbits(x,q,c,near,hide){const E0=mul(q.d,-q.r),fr=S.geo?v=>toBody(sub(v,E0),q):v=>v,tag=tagger(x),L=S.pls,one=L.length===1,T=[];x.globalAlpha=near;
+  for(const n of L){const P=PL[n],g=plOf(q,n),p=hide(fr(squeeze(add(E0,g))));stroke(x,plOrbit(n).map(v=>hide(fr(squeeze(v)))),P.c+(one?'99':'66'),one?1.5:1.2);
+    // the line from Earth through the planet to the stars behind it. Squeezed distances would bend it, so it goes away
+    if(S.gm>.999){const dr=norm(g),l=[];for(let i=0;i<=30;i++)l.push(hide(add(c.E,mul(c.Fv(dr),RE*1.1+i/30*(len(g)+S.Z*(one?.75:.3))))));stroke(x,l,`rgba(255,255,255,${one?.55:.3})`,one?1.4:1.1,[2,6])}
+    if(p)T.push([n,p,P])}
+  const sn=c.p(c.S0);if(sn&&S.Z>4)tag('Sun',sn,c.foc*RS/sn[2],{z:12,w:600,c:'#ffe2a0'});const e=c.p(c.E);if(e)tag('Earth',e,one?14:9,{z:12,w:one?500:600,c:'rgba(225,236,255,.95)'});
+  for(const[n,p,P]of T){const r=one?6:P.a>4?5.2:3.8,g=x.createRadialGradient(p[0],p[1],1,p[0],p[1],r*2.8);g.addColorStop(0,P.c);g.addColorStop(1,P.c+'00');disc(x,p,r*2.8,g);disc(x,p,r,P.c)}
+  for(const[n,p]of T)tag(n,p,one?9:6,{z:one?14:12,w:650});x.globalAlpha=1}
+// today's path for each planet, and who is up
+const upNow=q=>S.pls.map(n=>{const v=enu(norm(plOf(q,n)),q);return{n,v,a:altOf(v),az:azOf(v)}}).filter(o=>o.a>-.57).sort((a,b)=>b.a-a.a);
+function drawPaths(x,pr){for(const n of S.pls){const v=once('pp'+n,day0()+wi()+S.place.lat+','+S.place.lon,()=>daySamples().map(q=>lift(enu(norm(plOf(q,n)),q))));stroke(x,v.map(a=>a[2]>=0?pr(a):null),PL[n].c+'70',1.5)}}
+// face wherever the most chosen planets fit in view at once
+function flock(q){const L=upNow(q);let b=null;for(const o of L){const N=L.filter(k=>Math.abs(w180(k.az-o.az))<27&&Math.abs(k.a-o.a)<32),s=N.length+N.reduce((t,k)=>t+k.a,0)/900;if(!b||s>b.s)b={s,m:norm(N.reduce((t,k)=>add(t,k.v),[0,0,0]))}}return b&&b.m}
+// the ones up there but out of view, named at the edge you'd turn toward
+function drawEdges(x,pr,w,h,q){const L=[],Rr=[];for(const o of upNow(q)){const p=pr(lift(o.v));if(p&&p[0]>8&&p[0]<w-8&&p[1]>4&&p[1]<h)continue;(w180(o.az-V.az)>0?Rr:L).push(o)}
+  [[L,0],[Rr,1]].forEach(([A0,r])=>A0.sort((a,b)=>Math.abs(w180(a.az-V.az))-Math.abs(w180(b.az-V.az))).forEach((o,i)=>{const X=r?w-14:14,Y=Math.max(118,h*.36)+i*21,c=PL[o.n].c;if(Y>h-70)return;x.strokeStyle=c;x.lineWidth=2;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(X-(r?3:-3),Y-5);x.lineTo(X+(r?2:-2),Y);x.lineTo(X-(r?3:-3),Y+5);x.stroke();text(x,o.n,r?X-10:X+10,Y,{al:r?'right':'left',z:13,w:600,c})}))}
+function solo(n){const was=S.pls;setPls([n]);sync();toast(`Just ${n}`,'Undo',()=>{setPls(was);sync()})}
 
 /* ---------- star wobble ---------- */
 const PXC='#7cc7ff',ABC='#ffb940';
@@ -104,9 +142,11 @@ function drawFinder(x,pr,w,h,q){if(!S.find)return;const v=lift(target(S.find,q))
   else{const right=w180(az-V.az)>0,X=right?w-26:26,Y=h*.55;x.strokeStyle=c;x.lineWidth=3;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(X-(right?5:-5),Y-9);x.lineTo(X+(right?4:-4),Y);x.lineTo(X-(right?5:-5),Y+9);x.stroke();text(x,S.find,right?X-14:X+14,Y,{al:right?'right':'left',z:14,w:650,c})}}
 function setFind(n){S.find=S.find===n?null:n;if(S.find){S.face='find';if(S.lens==='fish')S.lens='nat';const v=target(n,now()),al=altOf(v)+refr(Math.max(-1,altOf(v)));toast(al>0?`${n}: face ${dirW(azOf(v))}, look ${Math.round(al)}° up`:`${n} is below the horizon right now`)}else if(S.face==='find')S.face='auto';sync()}
 // planets show in every night sky
-function drawPlanets(x,pr,w,vis,q){for(const n of PN){const me=S.sub==='planets'&&S.pl===n;if(!me&&vis<.25)continue;const v=enu(norm(plOf(q,n)),q);if(v[2]<-.004)continue;const p=pr(lift(v));if(!p||p[0]<-9||p[0]>w+9)continue;x.globalAlpha=me?1:Math.min(1,vis*1.2);const r=me?6:3.4,G=x.createRadialGradient(p[0],p[1],0,p[0],p[1],r*3);G.addColorStop(0,PL[n].c);G.addColorStop(.3,PL[n].c+'99');G.addColorStop(1,PL[n].c+'00');disc(x,p,r*3,G);disc(x,p,r*.8,'#fff');if(S.find!==n)text(x,n,p[0]+r+7,p[1],{z:me?14:12,w:me?650:500,c:me?'#fff':PL[n].c});x.globalAlpha=1}}
+function drawPlanets(x,pr,w,vis,q){const own=S.sub==='planets',tag=[];for(const n of own?S.pls:PN5){if(!own&&vis<.25)continue;const v=enu(norm(plOf(q,n)),q);if(v[2]<-.004)continue;const p=pr(lift(v));if(!p||p[0]<-9||p[0]>w+9)continue;x.globalAlpha=own?1:Math.min(1,vis*1.2);const r=!own?3.4:PN5.includes(n)?(many()?5:6):3.6,G=x.createRadialGradient(p[0],p[1],0,p[0],p[1],r*3);G.addColorStop(0,PL[n].c);G.addColorStop(.3,PL[n].c+'99');G.addColorStop(1,PL[n].c+'00');disc(x,p,r*3,G);disc(x,p,r*.8,'#fff');
+    if(S.find!==n){let Y=p[1];while(tag.some(t=>Math.abs(t[1]-Y)<15&&Math.abs(t[0]-p[0])<66))Y+=15;tag.push([p[0],Y]);const rt=p[0]>w-66;text(x,n,p[0]+(rt?-r-7:r+7),Y,{al:rt?'right':'left',z:own?14:12,w:own?650:500,c:own?'#fff':PL[n].c})}x.globalAlpha=1}}
 function drawTrails(u,q){const hrs=TRAILS[S.trail],n=Math.round(clamp(hrs*22,40,240)),J=eqj(),e={...u,px:dpr,mode:lens()==='nat'?2:1};for(let i=0;i<n;i++){const z={...q,th:q.th-(i/n)*hrs*15.041*D};kGL.stars({...e,M:matOf(v=>enu(J(v),z)),vis:(hrs<8?.95:.6)*(1-.8*i/n),sz:.5},hrs>6?520:900)}}
 
 /* ---------- pickers ---------- */
-function listPick(){const q=now(),b=$('#klist');if(S.sub==='planets'){$('#sPick h2').textContent='Planets';b.innerHTML='<div class="group">'+PN.map(n=>{const v=enu(norm(plOf(q,n)),q),a=altOf(v);return`<button class="line" data-n="${n}" aria-current="${n===S.pl}"><span>${n}<small>${a>0?`${Math.round(a)}° up in the ${dirW(azOf(v))}${altOf(q.v)>-6?', hidden by daylight':''}`:'Below the horizon now'}</small></span><i class="dot" style="background:${PL[n].c}"></i></button>`}).join('')+'</div><p class="fine">These are the five you can see without a telescope.</p>'}
+function markPls(){$$('#klist [data-tg]').forEach(b=>b.setAttribute('aria-checked',S.pls.includes(b.dataset.tg)));const k=S.pls.length;$$('#klist [data-all]').forEach(b=>b.disabled=k===(+b.dataset.all?PN.length:0));$('#sPick h2').textContent=k===PN.length?'All planets':k?`${k} of ${PN.length} planets`:'No planets'}
+function listPick(){const q=now(),b=$('#klist');if(S.sub==='planets'){b.innerHTML='<div class="both"><button data-all="1">Select all</button><button data-all="0">Deselect all</button></div><div class="group">'+PN.map(n=>{const v=enu(norm(plOf(q,n)),q),a=altOf(v);return`<div class="line pk"><button class="tg" data-tg="${n}" role="checkbox"><i class="ck"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></i><i class="dot" style="background:${PL[n].c}"></i><span>${n}<small>${a>0?`${Math.round(a)}° up in the ${dirW(azOf(v))}${altOf(q.v)>-6?', hidden by daylight':''}`:'Below the horizon now'}</small></span></button><button class="only" data-only="${n}" aria-label="Only ${n}">Only</button></div>`}).join('')+"</div><p class=\"fine\">Uranus is barely visible without help, and only from somewhere very dark. Neptune takes binoculars or a telescope. Earth isn't listed because you're standing on it.</p>";markPls()}
   else{$('#sPick h2').textContent='Stars that wobble';b.innerHTML='<div class="group">'+WOB.map((s,i)=>`<button class="line" data-i="${i}" aria-current="${i===S.star}"><span>${s.n}<small>${s.t}</small></span><span class="v">${(s.px/1000).toFixed(2)}″</span></button>`).join('')+'</div><p class="fine">The number is the parallax. An arcsecond (″) is about the width of a dime seen from more than two miles away.</p>'}}

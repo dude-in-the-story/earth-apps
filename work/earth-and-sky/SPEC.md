@@ -36,7 +36,12 @@ There are four subjects, plus eclipses and missions. The name at the top opens t
 | Planets | Earth and the chosen planet on their orbits | The chosen planet and which side is lit | The planet among the stars, including when it appears to back up |
 | Stars | Earth’s orbit, with a line to the chosen star | Earth spinning, axis extended to the celestial pole | Star trails, plus the yearly star wobble in a magnified inset |
 
-Planets means the five you can see without a telescope: Mercury, Venus, Mars, Jupiter and Saturn.
+Planets means all seven besides Earth. The list is a checklist: any mix, Select all, Deselect all, or Only for one at a time. With several on:
+
+- **Orbit** shows every orbit. If the farthest is more than 6 times the nearest, distances are squeezed so the inner planets stay readable.
+- **Close-up** gives each planet its own telescope view, each zoomed to fit. Tap one to see it alone.
+- **Your sky** shows every path, and names the planets that are up but out of view at the edge you'd turn toward.
+- **Year** gives each planet's path among the stars its own box.
 
 ### Missions
 

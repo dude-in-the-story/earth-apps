@@ -43,7 +43,7 @@ with page() as g:
         ok('Eclipse: ' + k, st()[1:3] == ['ecl', k], st()); away.append(st()[3]); tap('#why'); tap('#sWhy .done')
     tap('#modeseg [data-m=day]'); sub('sun'); ok('Leaving an eclipse goes home', st() == ['sun', 'day', None, home] and any(a != home for a in away), (home, away, st()))
     tap('#cbtn'); tap('#lens [data-l=wide]'); tap('#lens [data-l=fish]'); tap('[data-f=up]'); tap('[data-f="90"]'); tap('#lens [data-l=nat]'); tap('#cbtn')
-    sub('planets'); tap('#pick'); tap('#klist [data-n=Jupiter]'); tap('#viewseg [data-v="0"]'); tap('#modeseg [data-m=year]'); tap('#why'); tap('#tours [data-i="0"]'); ok('Planets', st()[:2] == ['planets', 'year'], st())
+    sub('planets'); tap('#pick'); tap('#klist [data-all="0"]'); a0 = g.evaluate('__es.S.pls.length'); tap('#klist [data-all="1"]'); a7 = g.evaluate('__es.S.pls.length'); tap('#klist [data-tg=Venus]'); a6 = g.evaluate('__es.S.pls.length'); tap('#klist [data-only=Jupiter]'); ok('Planet checklist: none, all, one off, only one', [a0, a7, a6, g.evaluate('__es.S.pls')] == [0, 7, 6, ['Jupiter']], [a0, a7, a6]); tap('#sPick .done'); tap('#viewseg [data-v="0"]'); tap('#modeseg [data-m=year]'); tap('#why'); tap('#tours [data-i="0"]'); ok('Planets', st()[:2] == ['planets', 'year'], st())
     sub('stars'); tap('#modeseg [data-m=day]'); tap('#pick'); tap('#modeseg [data-m=year]'); tap('#place'); tap('#klist [data-i="2"]'); tap('#why'); tap('#tours [data-i="1"]'); ok('Stars', st()[:2] == ['stars', 'day'], st())
     tap('#cbtn'); tap('#finds [data-t=Polaris]'); sub('sun'); ok('Finder and back to the Sun', st()[0] == 'sun', st())
     ms = lambda: g.evaluate("[__es.S.ms&&__es.S.ms.m.id,__es.S.mu]")
