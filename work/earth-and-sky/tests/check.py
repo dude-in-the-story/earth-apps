@@ -37,10 +37,11 @@ with page() as g:
     sub('moon'); tap('#modeseg [data-m=year]'); tap('#play'); tap('#play'); ok('Moon, Month', st()[:2] == ['moon', 'year'], st())
     tap('#when'); tap('#sWhen .done')
     for i in range(3): tap('#why'); tap(f'#tours [data-i="{i}"]')
+    home, away = st()[3], []  # the guided views above can move you, so remember where the eclipses start from
     for k in ('solar', 'lunar', 'sel'):
         sub('ecl'); tap(f'#eseg [data-k={k}]'); g.wait_for_timeout(1500); g.locator('#elist button').nth(1).click(); g.wait_for_timeout(700)
-        ok('Eclipse: ' + k, st()[1:3] == ['ecl', k], st()); tap('#why'); tap('#sWhy .done')
-    tap('#modeseg [data-m=day]'); sub('sun'); ok('Leaving an eclipse goes home', st() == ['sun', 'day', None, 'Los Angeles'], st())
+        ok('Eclipse: ' + k, st()[1:3] == ['ecl', k], st()); away.append(st()[3]); tap('#why'); tap('#sWhy .done')
+    tap('#modeseg [data-m=day]'); sub('sun'); ok('Leaving an eclipse goes home', st() == ['sun', 'day', None, home] and any(a != home for a in away), (home, away, st()))
     tap('#cbtn'); tap('#lens [data-l=wide]'); tap('#lens [data-l=fish]'); tap('[data-f=up]'); tap('[data-f="90"]'); tap('#lens [data-l=nat]'); tap('#cbtn')
     sub('planets'); tap('#pick'); tap('#klist [data-n=Jupiter]'); tap('#viewseg [data-v="0"]'); tap('#modeseg [data-m=year]'); tap('#why'); tap('#tours [data-i="0"]'); ok('Planets', st()[:2] == ['planets', 'year'], st())
     sub('stars'); tap('#modeseg [data-m=day]'); tap('#pick'); tap('#modeseg [data-m=year]'); tap('#place'); tap('#klist [data-i="2"]'); tap('#why'); tap('#tours [data-i="1"]'); ok('Stars', st()[:2] == ['stars', 'day'], st())

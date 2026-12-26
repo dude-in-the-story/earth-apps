@@ -19,10 +19,6 @@ Last updated December 26, 2026.
 
 1. **Phone feedback:** everything here has only been run in a simulated phone browser.
 
-## Open test failure
-
-`tests/check.py` reports one failure, "Leaving an eclipse goes home". It expects Los Angeles, but an earlier step in the same test moves to Sydney first. It looks like a mistake in the test, not the app. Not changed yet.
-
 ## Decisions
 
 | Decision | Why |
