@@ -27,7 +27,7 @@ In landscape or on a computer, space is on the left and your sky is on the right
 
 ## What you can watch
 
-There are four subjects, plus eclipses. Changing the subject keeps the date, the place and the space view.
+There are four subjects, plus eclipses and missions. The name at the top opens the list. Changing the subject keeps the date, the place and the space view.
 
 | Watching | Orbit | Close-up | Your sky |
 | --- | --- | --- | --- |
@@ -37,6 +37,19 @@ There are four subjects, plus eclipses. Changing the subject keeps the date, the
 | Stars | Earth’s orbit, with a line to the chosen star | Earth spinning, axis extended to the celestial pole | Star trails, plus the yearly star wobble in a magnified inset |
 
 Planets means the five you can see without a telescope: Mercury, Venus, Mars, Jupiter and Saturn.
+
+### Missions
+
+Ride along on a real flight. The top pane is a map and the bottom pane is the view out the window.
+
+- **Flights:** Apollo 11, Artemis II, Parker Solar Probe, MESSENGER, Perseverance, Europa Clipper, Juno, Cassini, Voyager 1 and 2, New Horizons
+- **In orbit:** Space Station, GPS, a weather satellite, Webb, SOHO, and orbiters at the Moon, Mars, Jupiter and Saturn
+- **Map:** Whole trip shows the Sun and planet orbits. Nearby shows the closest planet or moon to scale, with the path bending around it.
+- **Window:** everything at its true size and distance, never enlarged. Auto looks at the next stop, keeps the planet in frame through the closest point, then turns to the next one. Ahead, Behind, Sun and Earth are in the compass. Drag to look around, pinch to zoom.
+- **Moving through it:** slide, or tap the yellow button to fly to the next stop in 5 seconds. Tap the date to pick any stop. Play runs the whole trip in 5 seconds, 30 seconds or 2 minutes, or at 1 day, 1 hour or 1 second per second.
+- **Slider:** gives more room to the hours near a planet, so a flyby isn't over in a blink
+
+Paths come from NASA/JPL Horizons positions, joined with two-body gravity. Close to a planet the path is the actual flyby curve, using the real distance and time. Say so plainly where something isn't real: Apollo 11 is rebuilt from its timeline, Europa Clipper after today is the plan, and satellites in orbit have the right orbit but not a live position.
 
 ### Eclipses
 
@@ -60,7 +73,7 @@ Only these stay on screen. Everything else goes behind one More button.
 - **Where:** the place name opens a sheet with search, cities and a latitude slider. Tapping the globe also works.
 - **When:** the time strip, plus the date, which opens a sheet with exact date, time, equinoxes, solstices and Now
 - **Play:** play or pause, speed, and Day or Year
-- **Facing:** the compass in the sky pane opens N, E, S, W, Up and Auto, plus Level horizon or Fisheye. Level is the default.
+- **Facing:** the compass in the sky pane opens N, E, S, W, Up and Auto, the lens (Natural, Wide or Fisheye), and the finder for Polaris, the Sun, the Moon and the planets. Natural is the default and keeps straight lines straight.
 - **Explain:** the question mark says why the sky looks the way it does right now, and offers three guided views
 
 ### Play has two modes
@@ -141,7 +154,9 @@ The Sun comes first because it exercises both panes, both space views and both P
 3. **Stars:** star trails, then the wobble inset.
 4. **Planets:** orbits and backing up. The sky pane follows the stars here, not the horizon, because that is the only way the backward loop shows.
 
-Each step is a working app. The launcher card goes live with step 1 and lists only what works.
+5. **Eclipses**, then **Missions**.
+
+All five are live. Each step is a working app. The launcher card goes live with step 1 and lists only what works.
 
 ### Launcher
 

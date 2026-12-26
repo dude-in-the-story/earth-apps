@@ -13,7 +13,7 @@ const loopMode=()=>S.sub==='planets'&&S.mode==='year',wobMode=()=>S.sub==='stars
 
 /* one shader draws any planet: C is its center in planet radii, L points at the Sun, N is its north pole, X its zero meridian */
 const FP=`#version 300 es
-precision highp float;uniform vec2 res,cen;uniform float foc,kind;uniform vec3 F,G,U,C,L,N,X,tint;uniform sampler2D day,night,sea,moon,cloud;out vec4 o;
+precision highp float;uniform vec2 res,cen;uniform float foc,kind,amb;uniform vec3 F,G,U,C,L,N,X,tint;uniform sampler2D day,night,sea,moon,cloud;out vec4 o;
 float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+1.),f.x),f.y),f.z);}
 float fb(vec3 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*n3(p);p=p*2.03+7.1;a*=.5;}return s;}
@@ -48,7 +48,7 @@ void main(){vec2 p=(gl_FragCoord.xy-cen)/foc;vec3 d=normalize(F+G*p.x+U*p.y);flo
  if(cov>0.&&!inside){float s=sqrt(max(0.,1.-h*h));vec3 n=normalize(d*(b-s)-C),e=vec3(dot(n,X),dot(n,cross(N,X)),dot(n,N));float l=dot(n,L);vec3 s0=surf(e,l);bool gas=k>=5&&k<=8||k==2;
   float li=gas?smoothstep(-.10,.95,l)*1.12:pow(max(l,0.),.62)*1.08;if(k==3)li=pow(max(l,0.),.6)*1.12*smoothstep(-.08,.14,l);vec3 t=s0*li;
   if(k==6){float a1;vec3 c1;float ss=-dot(n,N)/(abs(dot(L,N))<1e-4?1e-4:dot(L,N));if(ss>0.&&l>0.){ringAt(n+L*ss,c1,a1);t*=1.-.8*a1;}}
-  if(k==3){t+=vec3(1.,.72,.38)*pow(tx(night,e).r,1.4)*1.6*(1.-smoothstep(-.16,.02,l));t+=s0*vec3(.012,.018,.04);t*=mix(vec3(1.),vec3(1.2,.86,.66),exp(-pow((l-.05)/.09,2.)));}else t+=s0*.008;
+  if(k==3){t+=vec3(1.,.72,.38)*pow(tx(night,e).r,1.4)*1.6*(1.-smoothstep(-.16,.02,l));t+=s0*vec3(.012,.018,.04);t*=mix(vec3(1.),vec3(1.2,.86,.66),exp(-pow((l-.05)/.09,2.)));}else t+=s0*(.008+amb);
   if(th>0.){float fr=pow(1.-max(dot(n,-d),0.),3.);t=mix(t,rim,fr*(k==3?.75:.35)*smoothstep(-.12,.4,l));}
   c=vec4(t*cov+c.rgb*(1.-cov),cov+c.a*(1.-cov));}
  if(ra>0.){float ts=b-sqrt(max(0.,1.-h*h));if(cov<.5||tr<ts)c=vec4(rc*ra+c.rgb*(1.-ra),ra+c.a*(1.-ra));else c=c;}
