@@ -72,7 +72,7 @@ Moons: Phobos and Deimos; Io, Europa, Ganymede and Callisto; Enceladus, Tethys, 
 
 ### Eclipses
 
-Eclipses opens a list to pick from: solar, lunar and selenelion. Each row says what you would see from your own place.
+Eclipses opens a list to pick from: solar, lunar and selenelion. Each row says what you would see from your own place. Coming up lists the next 8 years and grows. Past 100 years goes back a decade at a time, newest first. Type a year, or pick a date from the calendar, to jump anywhere from 1900 to 2100.
 
 - **Picking one** goes to a good spot to see it, with one tap to use your own place instead. The time strip then covers just the eclipse.
 - **Solar:** the space view shows the Moon’s shadow crossing the globe and the track of the deepest eclipse. The sky shows the bite, the ring or the corona.

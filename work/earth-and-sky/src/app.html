@@ -148,7 +148,9 @@ button.line:active{background:rgba(255,255,255,.08)}
 .lat div{display:flex;justify-content:space-between;font-size:17px}
 input[type=range]{width:100%;height:34px;margin:4px 0 0;accent-color:var(--sun);touch-action:none}
 .solid{display:block;width:100%;min-height:50px;border-radius:15px;background:var(--sun);color:#291a00;font-size:17px;font-weight:600;margin-top:16px}
-#eseg{display:flex;background:rgba(255,255,255,.1)}#eseg button{flex:1;padding:0 6px}#enote{margin-bottom:14px!important}
+#eseg,#pseg{display:flex;background:rgba(255,255,255,.1)}#eseg button,#pseg button{flex:1;padding:0 6px}#pseg{margin-top:10px}
+#jump{display:flex;gap:8px;margin-top:10px}#yIn{flex:1;min-width:0;height:46px;border:0;border-radius:14px;padding:0 16px;font:inherit;font-size:17px;background:rgba(255,255,255,.1);color:#fff}#yIn::placeholder{color:var(--dim)}.cal{position:relative;overflow:hidden;display:flex;align-items:center;gap:8px;height:46px;padding:0 16px;border-radius:14px;background:rgba(255,255,255,.1);font-weight:600;color:var(--sun)}.cal svg{stroke:var(--sun)}.cal input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:17px}.cal:focus-within,#yIn:focus{outline:2px solid var(--sun);outline-offset:-2px}.near{color:var(--sun)!important;font-weight:600}
+#decs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:12px -20px 0;padding:0 20px}#decs[hidden]{display:none}#decs button{flex:none;height:40px;padding:0 15px;border-radius:20px;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;background:rgba(255,255,255,.1)}#decs button[aria-pressed=true]{background:var(--sun);color:#291a00}#enote{margin-bottom:14px!important}
 .two{display:flex;gap:10px;margin-top:14px}.soft{flex:1;min-height:46px;border-radius:14px;background:rgba(255,255,255,.1);font-weight:600;color:var(--sun)}
 .body a{color:var(--sun)}
 .fine{font-size:14px!important;color:var(--dim)!important;margin:12px 0 0!important}
@@ -227,8 +229,10 @@ body.skyonly #here{top:calc(var(--top) + 54px)}body.skyonly #why{top:calc(var(--
   <button class="solid" id="now">Go to now</button></div></section>
 <section class="sheet" id="sEcl" role="dialog" aria-label="Eclipses"><header><h2>Eclipses</h2><button class="done">Done</button></header><div class="body">
   <div class="seg" id="eseg" role="group" aria-label="Kind of eclipse"><button data-k="solar">Solar</button><button data-k="lunar">Lunar</button><button data-k="sel">Selenelion</button></div>
-  <p class="fine" id="enote"></p><div id="elist"></div>
-  <div class="two"><button class="soft" id="early">Earlier years</button><button class="soft" id="late">Later years</button></div></div></section>
+  <div class="seg" id="pseg" role="group" aria-label="When"><button data-p="0">Coming up</button><button data-p="1">Past 100 years</button></div>
+  <div id="jump"><input id="yIn" inputmode="numeric" autocomplete="off" placeholder="Go to a year, like 1991" aria-label="Go to a year"><label class="cal"><svg width="22" height="22" viewBox="0 0 24 24"><rect x="4" y="5.500" width="16" height="14.500" rx="3"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/></svg><span>Date</span><input type="date" id="yCal" min="1900-01-01" max="2100-12-31" aria-label="Go to a date"></label></div><p class="fine" id="yMsg" hidden>Pick a year from 1900 to 2100.</p>
+  <div id="decs" role="group" aria-label="Decade" hidden></div><p class="fine" id="enote"></p><div id="elist"></div>
+  <div class="two"><button class="soft" id="late">Later years</button></div></div></section>
 <section class="sheet" id="sMore" role="dialog" aria-label="Options"><header><h2>Options</h2><button class="done">Done</button></header><div class="body">
   <div class="group" style="margin-bottom:16px"><button class="line" id="ver"><span><span id="verT">Check for updates</span><small id="verS"></small></span><svg width="20" height="20" viewBox="0 0 24 24" style="flex:none;opacity:.6"><path d="M18.800 9.500A7.500 7.500 0 1 0 19.500 13"/><path d="M19.400 4.500v5.200h-5.200"/></svg></button></div>
   <div class="group"><button class="line" role="switch" data-sw="geo"><span>Earth fixed<small>Ride along with the globe. The sky seems to circle you, and your sky stays the same.</small></span><i class="sw"></i></button>

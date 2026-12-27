@@ -6,7 +6,7 @@ Last updated December 26, 2026.
 
 - **Sun:** day path, midnight sun, polar night, analemma, Earth fixed, two what-ifs
 - **Moon:** phases, tilted orbit, 24-hour Moon and finder, month view, correct face and tilt for the place
-- **Eclipses:** solar, lunar and selenelion lists, both views, a good spot or your own place
+- **Eclipses:** solar, lunar and selenelion lists, past and future, with a jump to any year or date from 1900 to 2100, both views, a good spot or your own place
 - **Ground:** satellite color, real coast directions, generic skylines and hills
 - **Planets:** all seven, in a checklist with select all and deselect all, telescope view with real phase, tilt and size, and the yearly path with the backward loop
 - **Stars:** live star trails of 1 to 24 hours, and yearly parallax and aberration for six stars

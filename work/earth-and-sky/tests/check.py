@@ -37,6 +37,12 @@ ok('Where the Sun is overhead: Mars 16.5N, Saturn 9S, Uranus 74N', abs(r['sub'][
 ok('One day on each world is 24 local hours', max(r['day'].values()) < .1, r['day'])
 ok('Phobos rises in the west, Deimos in the east', r['rise'][0] > 180 and r['rise'][1] < 180, r['rise'])
 ok('Earth overhead from the middle of the Moon', r['earth'] < 11, r['earth'])
+r = suite('history.js')
+# NASA's catalog for 1901 to 2000 (eclipse.gsfc.nasa.gov/SEcat5/SE1901-2000.html and LEcat5/LE1901-2000.html):
+# 228 solar (78 partial, 150 annular, total or both) and 229 lunar (83 penumbral, 65 partial, 81 total).
+# March 3, 1988 covered 0.04% of the Moon. NASA's catalog rounds it to penumbral, our library to partial, so it is counted apart
+ok('20th century solar eclipses, by kind', r['solar'] == {'partial': 78, 'central': 150}, r['solar']); ok('20th century lunar eclipses, by kind', r['lunar'] == {'penumbral': 82, 'partial': 65, 'total': 81, 'tossup': 1}, r['lunar'])
+ok('Six famous total eclipses, within 3 minutes', all(v[0] == 'total' and abs(v[1]) <= 3 for v in r['known'].values()), r['known'])
 with page() as g:
     def tap(q): g.click(q); g.wait_for_timeout(350)
     sub = lambda b: (tap('#subj'), tap(f'#blist [data-b={b}]'))
@@ -48,6 +54,11 @@ with page() as g:
     for k in ('solar', 'lunar', 'sel'):
         sub('ecl'); tap(f'#eseg [data-k={k}]'); g.wait_for_timeout(1500); g.locator('#elist button').nth(1).click(); g.wait_for_timeout(700)
         ok('Eclipse: ' + k, st()[1:3] == ['ecl', k], st()); away.append(st()[3]); tap('#why'); tap('#sWhy .done')
+    sub('ecl'); tap('#eseg [data-k=solar]'); tap('#pseg [data-p="1"]'); g.wait_for_timeout(2500); L = g.locator('#elist button'); top = L.first.inner_text()
+    g.locator('#decs [data-d="1990"]').click(); g.wait_for_timeout(2500); yrs = [int(x.split('\n')[0].split(', ')[1]) for x in L.all_inner_texts()]; ok('Past eclipses: newest first, one decade at a time', '2026' in top and len(yrs) > 20 and yrs == sorted(yrs, reverse=True) and yrs[0] == 1999 and yrs[-1] == 1990, (top[:20], len(yrs)))
+    g.fill('#yIn', '1999'); g.wait_for_timeout(1200); t = L.all_inner_texts(); ok('Go to a year', len(t) == 2 and 'August 11, 1999' in t[1], t); g.fill('#yIn', '1500'); ok('Out of range says so', g.is_visible('#yMsg'), '')
+    g.evaluate("(()=>{const i=document.querySelector('#yCal');i.value='1991-07-04';i.dispatchEvent(new Event('change'))})()"); g.wait_for_timeout(1500); c = [x for x in L.all_inner_texts() if 'Closest' in x]; ok('Go to a date', len(c) == 1 and 'July 12, 1991' in c[0], c)  # home is Sydney by now, a day ahead of Los Angeles
+    g.locator('#elist button', has_text='July 12, 1991').click(); g.wait_for_timeout(700); ok('Watch the 1991 total eclipse', '1991' in g.inner_text('#dock'), g.inner_text('#dock')[:60])
     tap('#modeseg [data-m=day]'); sub('sun'); ok('Leaving an eclipse goes home', st() == ['sun', 'day', None, home] and any(a != home for a in away), (home, away, st()))
     tap('#cbtn'); tap('#lens [data-l=wide]'); tap('#lens [data-l=fish]'); tap('[data-f=up]'); tap('[data-f="90"]'); tap('#lens [data-l=nat]'); tap('#cbtn')
     sub('planets'); tap('#pick'); tap('#klist [data-all="0"]'); a0 = g.evaluate('__es.S.pls.length'); tap('#klist [data-all="1"]'); a7 = g.evaluate('__es.S.pls.length'); tap('#klist [data-tg=Venus]'); a6 = g.evaluate('__es.S.pls.length'); tap('#klist [data-only=Jupiter]'); ok('Planet checklist: none, all, one off, only one', [a0, a7, a6, g.evaluate('__es.S.pls')] == [0, 7, 6, ['Jupiter']], [a0, a7, a6]); tap('#sPick .done'); tap('#viewseg [data-v="0"]'); tap('#modeseg [data-m=year]'); tap('#why'); tap('#tours [data-i="0"]'); ok('Planets', st()[:2] == ['planets', 'year'], st())
