@@ -27,6 +27,6 @@ if 'ship' in sys.argv[1:]:
     # the page checks this file each time it opens, to see if it is an old copy
     now = int(time.time()); ver = {'v': time.strftime('es-%Y%m%d-%H%M%S', time.gmtime(now)), 'at': now * 1000}
     live = live.replace('/*VERSION*/', json.dumps(ver))
-    json.dump({'earthandsky': ver}, open('../../versions.json', 'w')); print('version', ver['v'])
+    p = '../../versions.json'; allv = json.load(open(p)); allv['earthandsky'] = ver; json.dump(allv, open(p, 'w'))  # every app keeps its own line; print('version', ver['v'])
     open('../../earthandsky.html', 'w', encoding='utf-8').write(live)
     print('earthandsky.html', len(live))

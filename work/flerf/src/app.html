@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#060812">
+<meta name="description" content="A working flat earth: the map, the dome and the lamps on one side, your sky on the other, and the seven fixes it takes to make them match.">
+<title>Flerf</title>
+<style>
+/* Palette
+   ink   #060812  outside the dome
+   sun   #ffc857  the Sun, its path, anything you switch on
+   ember #ff8a4c  low Sun
+   you   #ff5d8f  where you stand
+   ice   #cfe3ff  stars, starlight, quiet marks
+   --dock is live: it follows the color of the sky being shown */
+:root{--ink:#060812;--sun:#ffc857;--you:#ff5d8f;--ice:#cfe3ff;--dock:#0c1c38;--glass:rgba(14,20,38,.46);--hair:rgba(255,255,255,.13);--txt:#fff;--dim:rgba(255,255,255,.72);
+  --top:calc(env(safe-area-inset-top,0px) + 24px);--ease:cubic-bezier(.32,.72,0,1);color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--ink);color:var(--txt);touch-action:none}
+body{font:400 15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--sun);outline-offset:3px}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+#panes{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.pane{position:relative;overflow:hidden;min-height:0;min-width:0;flex:1 1 0}
+.pane canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pane .top2d{touch-action:none;cursor:grab}
+.pane .top2d:active{cursor:grabbing}
+
+.round{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);transition:transform .2s var(--ease);text-decoration:none;color:#fff}
+.round:active{transform:scale(.92)}
+.abs{position:absolute;z-index:3}
+#back{left:14px;top:var(--top)}
+#more{right:14px;top:var(--top)}
+#why{right:14px;top:14px}
+.br{right:14px;bottom:14px}
+
+.seg{display:inline-flex;padding:3px;border-radius:13px;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5)}
+.seg button{min-height:38px;padding:0 16px;border-radius:10px;font-size:15px;font-weight:500;color:var(--dim);transition:background .25s,color .25s}
+.seg button[aria-pressed=true]{background:rgba(255,255,255,.2);color:#fff;box-shadow:0 1px 5px rgba(0,0,0,.18)}
+#viewseg{left:50%;bottom:14px;transform:translateX(-50%)}
+.scale{left:18px;bottom:26px;font-size:12px;color:rgba(255,255,255,.6);pointer-events:none}
+
+#grip{position:absolute;z-index:4;left:0;right:0;height:26px;margin-top:-13px;display:grid;place-items:center;cursor:row-resize;touch-action:none;width:110px;margin-left:auto;margin-right:auto}
+#grip i{width:42px;height:5px;border-radius:3px;background:rgba(255,255,255,.75);box-shadow:0 0 6px rgba(0,0,0,.35)}
+
+#here{left:18px;top:13px;right:72px;pointer-events:none;text-shadow:0 1px 10px rgba(0,10,30,.45),0 0 2px rgba(0,10,30,.3)}
+#here button{pointer-events:auto;display:inline-flex;align-items:center;gap:5px;font-size:22px;line-height:1.25;font-weight:650;letter-spacing:-.015em;text-align:left;max-width:100%;padding:3px 0;text-shadow:inherit}
+#here button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#here svg{flex:none;opacity:.8;filter:drop-shadow(0 1px 3px rgba(0,10,30,.4))}
+#here p{margin:0;font-size:15px;font-weight:500}
+#here .low{color:#ffdca0}
+
+#compass{left:14px;bottom:14px;display:flex;align-items:center;height:44px;border-radius:22px;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);overflow:hidden}
+#compass button{height:44px;min-width:40px;font-weight:600;font-size:15px;color:var(--dim)}
+#compass button[aria-pressed=true]{color:var(--sun)}
+#cbtn{width:44px!important;display:grid;place-items:center;color:#fff!important}
+#cbtn svg{transition:none}
+#dirs,#mdirs{display:flex;max-width:0;opacity:0;visibility:hidden;transition:max-width .35s var(--ease),opacity .2s,visibility .35s}
+#compass.open #dirs,#compass.open #mdirs{max-width:350px;opacity:1;visibility:visible;padding-right:8px}
+#compass .wide{padding:0 6px}
+@media (max-width:380px){#compass button{min-width:34px}}
+#compass.open~.br{visibility:hidden}
+#look{left:14px;bottom:66px;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,transform .3s var(--ease),visibility .3s}
+#compass.open~#look{opacity:1;visibility:visible;transform:none}
+#look{display:flex;flex-direction:column;gap:8px;align-items:flex-start;right:14px;pointer-events:none}#look>*{pointer-events:auto}
+#finds{display:flex;gap:6px;overflow-x:auto;max-width:100%;scrollbar-width:none;border-radius:19px;touch-action:pan-x}#finds::-webkit-scrollbar{display:none}
+#finds button{flex:none;height:38px;padding:0 14px;border-radius:19px;font-size:14px;font-weight:600;background:var(--glass);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}#finds button[aria-pressed=true]{background:var(--sun);color:#291a00}
+#cbtn.seek{color:var(--sun)!important}#cbtn.seek svg path:first-child{fill:var(--sun)}
+#compass[hidden]~#look{display:none}
+#viewseg button{white-space:nowrap}
+/* the fixes: a button that opens a strip, so the sky stays in view while you flip them */
+#mid{left:64px;right:64px;bottom:14px;display:flex;justify-content:center;gap:6px;pointer-events:none}#mid>*{pointer-events:auto}
+#mid button{display:flex;align-items:center;gap:7px;height:44px;padding:0 15px;border-radius:22px;font-size:15px;font-weight:600;white-space:nowrap;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);transition:background .25s,color .25s}
+#mid button:active{transform:scale(.97)}#fixb svg{color:var(--sun)}#fixb.some{background:var(--sun);color:#291a00}#fixb.some svg{color:#291a00}
+#pick span{overflow:hidden;text-overflow:ellipsis}#pick{min-width:0}
+#fx{left:0;right:0;bottom:66px;display:flex;gap:7px;overflow-x:auto;padding:0 14px;scrollbar-width:none;touch-action:pan-x;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,transform .3s var(--ease),visibility .3s}#fx::-webkit-scrollbar{display:none}
+.fixing #fx{opacity:1;visibility:visible;transform:none}
+#fx button{flex:none;display:flex;align-items:center;gap:8px;height:42px;padding:0 15px 0 10px;border-radius:21px;font-size:15px;font-weight:600;white-space:nowrap;color:var(--dim);background:rgba(12,18,38,.58);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);transition:color .2s,background .2s}
+#fx button[aria-checked=true]{color:#fff}#fx button:active{transform:scale(.97)}#fx .ck{width:22px;height:22px}#fx #fxall{padding:0 15px;color:var(--sun)}
+.body a.led{color:inherit}.led{align-items:flex-start;text-decoration:none}.led .sw{margin-top:3px}.led small{line-height:1.42}.led>svg{align-self:center}.go{color:var(--sun)!important;font-weight:600}
+#compass.open~#mid{visibility:hidden}
+.both{display:flex;gap:10px;margin:0 0 14px}.both button{flex:1;height:44px;border-radius:12px;font-size:16px;font-weight:600;background:rgba(255,255,255,.12);color:var(--sun)}.both button:disabled{color:var(--dim);opacity:.55}
+.line.pk{padding:0}.tg{flex:1;display:flex;align-items:center;gap:12px;min-height:56px;padding:9px 0 9px 16px;text-align:left}.tg span{flex:1}
+.ck{flex:none;width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35);display:grid;place-items:center;transition:background .18s}.ck svg{opacity:0;stroke:#291a00;stroke-width:3.4;transition:opacity .18s}[aria-checked=true]>.ck{background:var(--sun);box-shadow:none}[aria-checked=true]>.ck svg{opacity:1}
+.only{align-self:stretch;padding:0 18px;font-size:15px;font-weight:600;color:var(--dim)}.only:active{color:#fff}
+.dot{flex:none;width:14px;height:14px;border-radius:50%}
+#look .seg button{min-height:38px;font-size:14px;padding:0 14px}
+
+#dock{position:relative;z-index:5;background:var(--dock);padding:14px 18px calc(12px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:1fr auto;gap:12px 14px;align-items:center}
+#when{text-align:left;min-width:0}
+#big{display:block;font:600 30px/1.1 ui-rounded,"SF Pro Rounded",-apple-system,"Segoe UI Variable Display","Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap}
+#small{display:block;margin-top:3px;font-size:14px;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
+#dock .seg{background:rgba(255,255,255,.1);-webkit-backdrop-filter:none;backdrop-filter:none}
+#run{grid-column:1/-1;display:flex;align-items:center;gap:14px}
+#play{flex:none;width:50px;height:50px;border-radius:50%;background:#fff;color:#0b1226;display:grid;place-items:center;transition:transform .2s var(--ease)}
+#play:active{transform:scale(.93)}
+#play svg{fill:currentColor;stroke:none}
+#speed{flex:none;width:44px;height:44px;margin-right:-6px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--dim)}
+#scrub{position:relative;flex:1;height:50px;cursor:pointer;touch-action:none;border-radius:8px;min-width:0}
+#track{position:absolute;left:0;right:0;top:10px;height:14px;border-radius:7px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);overflow:hidden}
+#thumb{position:absolute;top:17px;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.4),0 0 0 .5px rgba(0,0,0,.2);transition:transform .2s var(--ease)}
+#scrub.on #thumb{transform:scale(1.16)}
+#marks{position:absolute;left:0;right:0;top:31px;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+#marks b{position:absolute;top:-4px;height:3px;border-radius:2px;background:#f4eede}
+#marks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+
+#subj{left:50%;top:var(--top);transform:translateX(-50%);z-index:4;height:44px;padding:0 14px 0 18px;border-radius:22px;display:flex;align-items:center;gap:6px;font-size:17px;font-weight:600;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5)}
+#subj svg{opacity:.75}
+
+/* sheets */
+#scrim{position:fixed;inset:0;z-index:20;background:rgba(3,5,14,.28);opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+#scrim.on{opacity:1;visibility:visible}
+.sheet{position:fixed;z-index:21;left:0;right:0;bottom:0;max-height:66dvh;display:flex;flex-direction:column;background:rgba(24,29,48,.86);-webkit-backdrop-filter:blur(34px) saturate(1.7);backdrop-filter:blur(34px) saturate(1.7);border-radius:26px 26px 0 0;transform:translateY(103%);visibility:hidden;transition:transform .42s var(--ease),visibility .42s;touch-action:pan-y}
+.sheet:focus{outline:0}
+@media (max-width:350px){.scale{display:none}}
+.sheet.on{transform:none;visibility:visible}
+.sheet header{flex:none;padding:22px 20px 12px;display:flex;align-items:center;justify-content:space-between;position:relative;touch-action:none}
+.sheet header::before{content:"";position:absolute;left:50%;top:8px;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:rgba(255,255,255,.28)}
+.sheet h2{margin:0;font-size:22px;line-height:1.2;font-weight:650;letter-spacing:-.015em;text-wrap:balance}
+.done{min-height:44px;padding:0 4px 0 16px;font-weight:600;font-size:17px;color:var(--sun)}
+.body{overflow-y:auto;overscroll-behavior:contain;padding:2px 20px calc(24px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}
+.body p{margin:0 0 16px;font-size:17px;line-height:1.47;color:rgba(255,255,255,.88);max-width:36em}
+.body h3{margin:22px 0 8px;font-size:15px;font-weight:600;color:var(--dim)}
+.group{border-radius:16px;background:rgba(255,255,255,.075);overflow:hidden}
+.line{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:50px;padding:10px 16px;text-align:left;font-size:17px;position:relative}
+.line+.line::before{content:"";position:absolute;left:16px;right:0;top:0;height:1px;background:var(--hair)}
+button.line:active{background:rgba(255,255,255,.08)}
+.line small{display:block;margin-top:2px;font-size:14px;line-height:1.35;color:var(--dim)}
+.line .v{color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.line[aria-current=true]{color:var(--sun)}
+.ic{flex:none;width:30px;height:30px}.tx{flex:1}
+.sw{flex:none;width:51px;height:31px;border-radius:16px;background:rgba(255,255,255,.2);position:relative;transition:background .25s}
+.sw::after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .28s var(--ease)}
+[aria-checked=true] .sw{background:var(--sun)}
+[aria-checked=true] .sw::after{transform:translateX(20px)}
+.field{display:flex;align-items:center;gap:9px;height:44px;padding:0 13px;border-radius:13px;background:rgba(255,255,255,.1);margin-bottom:14px;color:var(--dim)}
+.field input{flex:1;min-width:0;height:100%;border:0;background:none;outline:0;font-size:17px;color:#fff;-webkit-user-select:text;user-select:text}
+.field:focus-within{box-shadow:0 0 0 2px var(--sun)}
+.field input::placeholder{color:rgba(255,255,255,.6)}
+.line input[type=date],.line input[type=time]{border:0;border-radius:9px;background:rgba(255,255,255,.12);padding:6px 10px;font-size:17px;min-height:38px}
+.lat{padding:12px 16px 14px;display:block}
+.lat div{display:flex;justify-content:space-between;font-size:17px}
+input[type=range]{width:100%;height:34px;margin:4px 0 0;accent-color:var(--sun);touch-action:none}
+.solid{display:block;width:100%;min-height:50px;border-radius:15px;background:var(--sun);color:#291a00;font-size:17px;font-weight:600;margin-top:16px}
+#eseg,#pseg{display:flex;background:rgba(255,255,255,.1)}#eseg button,#pseg button{flex:1;padding:0 6px}#pseg{margin-top:10px}
+#jump{display:flex;gap:8px;margin-top:10px}#yIn{flex:1;min-width:0;height:46px;border:0;border-radius:14px;padding:0 16px;font:inherit;font-size:17px;background:rgba(255,255,255,.1);color:#fff}#yIn::placeholder{color:var(--dim)}.cal{position:relative;overflow:hidden;display:flex;align-items:center;gap:8px;height:46px;padding:0 16px;border-radius:14px;background:rgba(255,255,255,.1);font-weight:600;color:var(--sun)}.cal svg{stroke:var(--sun)}.cal input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:17px}.cal:focus-within,#yIn:focus{outline:2px solid var(--sun);outline-offset:-2px}.near{color:var(--sun)!important;font-weight:600}
+#decs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:12px -20px 0;padding:0 20px}#decs[hidden]{display:none}#decs button{flex:none;height:40px;padding:0 15px;border-radius:20px;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;background:rgba(255,255,255,.1)}#decs button[aria-pressed=true]{background:var(--sun);color:#291a00}#enote{margin-bottom:14px!important}
+.two{display:flex;gap:10px;margin-top:14px}.soft{flex:1;min-height:46px;border-radius:14px;background:rgba(255,255,255,.1);font-weight:600;color:var(--sun)}
+.body a{color:var(--sun)}
+.fine{font-size:14px!important;color:var(--dim)!important;margin:12px 0 0!important}
+
+#toast{position:absolute;z-index:6;left:50%;bottom:16px;transform:translate(-50%,16px);opacity:0;visibility:hidden;display:flex;align-items:center;gap:14px;min-height:44px;padding:0 18px;border-radius:22px;background:rgba(24,29,48,.94);font-size:15px;white-space:nowrap;max-width:calc(100% - 28px);transition:opacity .25s,transform .35s var(--ease),visibility .35s}
+#toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+#toast button{color:var(--sun);font-weight:600;min-height:44px}
+#toast span{overflow:hidden;text-overflow:ellipsis}
+#fail{position:absolute;inset:0;z-index:9;display:grid;place-items:center;padding:30px;text-align:center;background:var(--ink)}
+
+@media (min-width:700px),(orientation:landscape){
+  :root{--top:calc(env(safe-area-inset-top,0px) + 16px)}
+  #panes{flex-direction:row}
+  #why{top:var(--top);right:68px}
+  #here{top:calc(var(--top) - 3px);right:124px;left:22px}
+  #grip{left:auto;right:auto;top:0;bottom:0;height:110px;width:26px;margin:auto 0 auto -13px;cursor:col-resize}
+  #grip i{width:5px;height:42px}
+  #dock{grid-template-columns:200px 1fr auto;gap:22px;padding:12px 24px calc(12px + env(safe-area-inset-bottom,0px))}
+  #run{grid-column:2;grid-row:1}
+  .sheet{left:auto;right:16px;bottom:16px;width:390px;max-height:calc(100dvh - 32px);border-radius:26px;transform:translateX(110%)}
+  .body{padding-bottom:22px}
+}
+@media (min-width:1000px){#here button{font-size:26px}#dock{padding-left:32px;padding-right:32px}}
+@media (orientation:landscape) and (max-height:480px){#dock{padding-top:6px;padding-bottom:calc(4px + env(safe-area-inset-bottom,0px));grid-template-columns:170px 1fr auto}#big{font-size:24px}#small{font-size:13px;margin-top:0}}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
+@media (min-width:700px),(orientation:landscape){#fx{padding:0 22px}}
+@media (min-width:1000px){#fx{flex-wrap:wrap;right:70px}}
+body.skyonly #here{top:calc(var(--top) + 54px)}body.skyonly #why{top:calc(var(--top) + 54px)}
+</style>
+</head>
+<body>
+<div id="app">
+  <main id="panes">
+    <section class="pane" id="pS" aria-label="The flat model">
+      <canvas id="gS"></canvas><canvas id="oS" class="top2d" role="img" aria-label="The flat map under its dome, with the Sun and Moon as lamps"></canvas>
+      <span class="abs scale">Lamps enlarged</span>
+      <div class="seg abs" id="viewseg" role="group" aria-label="View of the model"><button data-v="0">Dome</button><button data-v="1">Map</button></div>
+      <button class="round abs br" data-full="1" aria-label="Fill the screen with the model"></button>
+    </section>
+    <section class="pane" id="pK" aria-label="Your sky">
+      <canvas id="gK"></canvas><canvas id="oK" class="top2d" role="img" aria-label="The Sun in your sky"></canvas>
+      <div class="abs" id="here"><button id="place" aria-haspopup="dialog"><span></span><svg width="18" height="18" viewBox="0 0 24 24" stroke-width="2.6"><path d="M6 9.5l6 6 6-6"/></svg></button><p id="l1"></p><p id="l2"></p></div>
+      <button class="round abs" id="why" aria-label="Explain what I'm seeing"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M9 9.2a3.1 3.1 0 1 1 4.6 2.7c-1 .6-1.6 1.2-1.6 2.4M12 18v.01"/></svg></button>
+      <div class="abs" id="compass"><button id="cbtn" aria-label="Choose which way to face" aria-expanded="false"><svg width="26" height="26" viewBox="0 0 24 24" style="stroke:none"><path d="M12 2.5l3.4 9.5H8.6z" fill="#ff5d8f"/><path d="M12 21.5l3.4-9.5H8.6z" fill="#fff"/></svg></button><div id="dirs"><button data-f="auto" class="wide">Auto</button><button data-f="0" aria-label="North">N</button><button data-f="90" aria-label="East">E</button><button data-f="180" aria-label="South">S</button><button data-f="270" aria-label="West">W</button><button data-f="up" class="wide">Up</button></div></div>
+      <div class="abs" id="look"><div class="seg" id="lens" role="group" aria-label="Lens"><button data-l="nat">Natural</button><button data-l="wide">Wide</button><button data-l="fish">Fisheye</button></div><div id="finds" role="group" aria-label="Point me at"><button data-t="Polaris">Polaris</button><button data-t="Moon">Moon</button><button data-t="Sun">Sun</button><button data-t="Venus">Venus</button><button data-t="Mars">Mars</button><button data-t="Jupiter">Jupiter</button><button data-t="Saturn">Saturn</button><button data-t="Mercury">Mercury</button><button data-t="Uranus">Uranus</button><button data-t="Neptune">Neptune</button></div></div>
+      <div class="abs" id="fx" role="group" aria-label="Fixes"></div>
+      <div class="abs" id="mid"><button id="fixb" aria-expanded="false" aria-controls="fx"><svg width="19" height="19" viewBox="0 0 24 24"><rect x="2.500" y="7.800" width="19" height="8.400" rx="4.200" transform="rotate(-45 12 12)"/><path d="M12 9.800v.01M9.800 12v.01M14.200 12v.01M12 14.200v.01" stroke-width="2.200"/></svg><span></span></button><button id="pick" hidden><span></span></button></div>
+      <button class="round abs br" data-full="0" aria-label="Fill the screen with the sky"></button>
+    </section>
+    <a class="round abs" id="back" href="./index.html" aria-label="Earth Apps"><svg width="22" height="22" viewBox="0 0 24 24" stroke-width="2.4"><path d="M14.5 5l-7 7 7 7"/></svg></a>
+    <button class="round abs" id="more" aria-label="More options" aria-haspopup="dialog"><svg width="22" height="22" viewBox="0 0 24 24" style="stroke:none;fill:#fff"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+    <button class="abs" id="subj" aria-haspopup="dialog"><span></span><svg width="16" height="16" viewBox="0 0 24 24" stroke-width="2.6"><path d="M6 9.5l6 6 6-6"/></svg></button>
+    <div id="grip" role="separator" tabindex="0" aria-label="Resize the two views"><i></i></div>
+    <div id="toast" role="status"><span></span><button></button></div>
+  </main>
+  <div id="dock">
+    <button id="when" aria-haspopup="dialog"><span id="big"></span><span id="small"></span></button>
+    <div class="seg" id="modeseg" role="group" aria-label="What Play moves through"><button data-m="day">Day</button><button data-m="year">Year</button></div>
+    <div id="run">
+      <button id="play" aria-label="Play"></button>
+      <div id="scrub" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="1000"><div id="track"></div><div id="marks"></div><div id="thumb"></div></div>
+      <button id="speed"></button>
+    </div>
+  </div>
+</div>
+<div id="scrim"></div>
+<section class="sheet" id="sSubj" role="dialog" aria-label="What to watch"><header><h2>What do you want to watch?</h2><button class="done">Done</button></header><div class="body" id="blist"><div class="group"><button class="line" data-b="sun"><span class="ic"><svg width="30" height="30" viewBox="0 0 30 30" style="stroke:none"><circle cx="15" cy="15" r="8" fill="#ffc857"/><circle cx="15" cy="15" r="12" fill="#ffc857" opacity=".25"/></svg></span><span class="tx">Sun<small>How it sets, where it shines, the 24-hour Sun</small></span></button><button class="line" data-b="moon"><span class="ic"><svg width="30" height="30" viewBox="0 0 30 30" style="stroke:none"><circle cx="15" cy="15" r="9" fill="#39415f"/><path d="M15 6a9 9 0 0 1 0 18a12 12 0 0 0 0-18z" fill="#fdf6e2"/></svg></span><span class="tx">Moon<small>A lamp with phases painted on</small></span></button><button class="line" data-b="planets"><span class="ic"><svg width="30" height="30" viewBox="0 0 30 30" style="stroke:none"><circle cx="15" cy="15" r="6.500" fill="#f1dfa4"/><ellipse cx="15" cy="15" rx="13" ry="4" fill="none" stroke="#d9c48a" stroke-width="2" transform="rotate(-18 15 15)"/></svg></span><span class="tx">Planets<small>Little lamps that sometimes back up</small></span></button><button class="line" data-b="stars"><span class="ic"><svg width="30" height="30" viewBox="0 0 30 30" style="stroke:#cfe3ff;stroke-width:1.800"><path d="M15 7a8 8 0 0 1 8 8M15 2.500A12.500 12.500 0 0 1 27.500 15M15 11.500a3.500 3.500 0 0 1 3.500 3.500M7 15a8 8 0 0 0 8 8"/><circle cx="15" cy="15" r="1.200" fill="#fff"/></svg></span><span class="tx">Stars<small>The turning dome, Polaris, and the trouble down south</small></span></button><button class="line" data-b="ecl"><span class="ic"><svg width="30" height="30" viewBox="0 0 30 30" style="stroke:none"><circle cx="15" cy="15" r="11" fill="#fff" opacity=".35"/><circle cx="15" cy="15" r="8" fill="#0a0e1c"/></svg></span><span class="tx">Eclipses<small>The real shadow next to the flat one</small></span></button></div><div class="group" style="margin-top:16px"><button class="line" data-b="led"><span class="ic"><svg width="30" height="30" viewBox="0 0 30 30" style="stroke:none"><rect x="5" y="4" width="20" height="22" rx="4" fill="#e8eefc"/><path d="M9 11l1.600 1.600L13.500 9.500M9 19l1.600 1.600 2.900-3.100" fill="none" stroke="#2f7d57" stroke-width="1.900"/><path d="M16.500 11h5M16.500 19h5" stroke="#5b6b92" stroke-width="1.900"/></svg></span><span class="tx">The ledger<small>What works, what each fix costs, and what nothing fixes</small></span></button></div></div></section>
+<section class="sheet" id="sLed" role="dialog" aria-label="The ledger"><header><h2>The ledger</h2><button class="done">Done</button></header><div class="body" id="llist"></div></section>
+<section class="sheet" id="sPick" role="dialog" aria-label="Choose one"><header><h2>Planets</h2><button class="done">Done</button></header><div class="body" id="klist"></div></section>
+<section class="sheet" id="sPlace" role="dialog" aria-label="Place"><header><h2>Place</h2><button class="done">Done</button></header><div class="body">
+  <label class="field"><svg width="19" height="19" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input id="q" type="text" placeholder="Search cities" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
+  <div id="plist"></div></div></section>
+<section class="sheet" id="sWhen" role="dialog" aria-label="Date and time"><header><h2>Date and time</h2><button class="done">Done</button></header><div class="body">
+  <div class="group"><label class="line"><span>Date</span><input type="date" id="dIn" min="1900-01-01" max="2100-12-31"></label><label class="line"><span>Time<small id="tzn"></small></span><input type="time" id="tIn"></label></div>
+  <h3 id="shH"></h3><div class="group" id="short"></div>
+  <button class="solid" id="now">Go to now</button></div></section>
+<section class="sheet" id="sEcl" role="dialog" aria-label="Eclipses"><header><h2>Eclipses</h2><button class="done">Done</button></header><div class="body">
+  <div class="seg" id="eseg" role="group" aria-label="Kind of eclipse"><button data-k="solar">Solar</button><button data-k="lunar">Lunar</button><button data-k="sel">Selenelion</button></div>
+  <div class="seg" id="pseg" role="group" aria-label="When"><button data-p="0">Coming up</button><button data-p="1">Past 100 years</button></div>
+  <div id="jump"><input id="yIn" inputmode="numeric" autocomplete="off" placeholder="Go to a year, like 1991" aria-label="Go to a year"><label class="cal"><svg width="22" height="22" viewBox="0 0 24 24"><rect x="4" y="5.500" width="16" height="14.500" rx="3"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/></svg><span>Date</span><input type="date" id="yCal" min="1900-01-01" max="2100-12-31" aria-label="Go to a date"></label></div><p class="fine" id="yMsg" hidden>Pick a year from 1900 to 2100.</p>
+  <div id="decs" role="group" aria-label="Decade" hidden></div><p class="fine" id="enote"></p><div id="elist"></div>
+  <div class="two"><button class="soft" id="late">Later years</button></div></div></section>
+<section class="sheet" id="sMore" role="dialog" aria-label="Options"><header><h2>Options</h2><button class="done">Done</button></header><div class="body">
+  <div class="group" style="margin-bottom:16px"><button class="line" id="ver"><span><span id="verT">Check for updates</span><small id="verS"></small></span><svg width="20" height="20" viewBox="0 0 24 24" style="flex:none;opacity:.6"><path d="M18.800 9.500A7.500 7.500 0 1 0 19.500 13"/><path d="M19.400 4.500v5.200h-5.200"/></svg></button></div>
+  <div class="group"><button class="line" role="switch" data-sw="sight"><span>Everybody point at the Sun<small>Draw a line from each city toward where it really sees the Sun. In a dome they should all meet at the lamp.</small></span><i class="sw"></i></button>
+  <button class="line" role="switch" data-sw="lines"><span>Constellations<small>Draw the lines between the stars, on the dome and in your sky.</small></span><i class="sw"></i></button>
+  <button class="line" role="switch" data-sw="starsDay"><span>Stars in daylight<small>Show the stars that are up there behind the blue.</small></span><i class="sw"></i></button></div>
+  <h3>How real is this?</h3><p>It isn't. Earth is a globe. This is the flat model built as well as it can be, to show what it takes to make it match what you see.</p>
+  <p>With all seven fixes on, your sky is the real sky for the date and place you pick, from 1900 to 2100. The app calculates it from a round, moving Earth, then works out how far to bend the flat one to fit.</p>
+  <p>With fixes off, you see what the plain model gives: straight lines from you to lamps in a dome.</p>
+  <p>The map is to scale, and so is the height of the dome. The Sun and Moon lamps would be about 37 miles wide. They're drawn many times bigger so you can see them, and so is the ice wall. During an eclipse the gaps between lamps are enlarged to match.</p>
+  <p>The hills and skylines are stand-ins, not the real ones.</p>
+  <p class="fine">Positions from Astronomy Engine. Earth and Moon images from NASA, by way of three.js. Stars and constellation lines from d3-celestial.</p></div></section>
+<section class="sheet" id="sWhy" role="dialog" aria-label="What you're seeing"><header><h2 id="whyH"></h2><button class="done">Done</button></header><div class="body"><div id="whyB"></div><h3>Go and see</h3><div class="group" id="tours"></div></div></section>
+<script>/*DATA*/
+/*LINES*/</script>
+<script>/*ASTRO*/</script>
+<script>
+/*MAIN*/
+</script>
+</body>
+</html>
