@@ -1,0 +1,50 @@
+"""Quick check: the math first, then the main controls. python3 build.py && python3 tests/check.py"""
+import json, math, os
+from browser import page, HERE
+bad = []
+def ok(what, cond, got=''):
+    print('ok  ' if cond else 'FAIL', what, got)
+    if not cond: bad.append(what)
+RE = 6371000.0
+def ray(h, s, R):
+    """Hidden height the slow way: shoot a line at the horizon and see where it crosses the target's upright. Shares no code with the page"""
+    a = math.asin(R / (R + h)); t = s / R                     # angle at the eye between straight down and the horizon
+    if t <= math.pi / 2 - a: return 0.0
+    dx, dy = math.sin(a), -math.cos(a); ux, uy = math.sin(t), math.cos(t)
+    r = (-(R + h) * dx) / (dx * uy - dy * ux) * -1            # solve eye + q*d = r*u
+    return r - R
+with page() as g:
+    ev = g.evaluate; tap = lambda q: (g.click(q), g.wait_for_timeout(250)); h1 = lambda: g.inner_text('#say h1').replace('\u00a0', ' '); p1 = lambda: g.inner_text('#say p').replace('\u00a0', ' ')
+    worst = 0
+    for h in (.5, 1.83, 30, 300, 10000):
+        for s in (3e3, 2e4, 53e3, 1.2e5, 4e5):
+            for k in (0, .17, .4): worst = max(worst, abs(ev(f'__cv.hiddenAt({h},{s},__cv.bigR({k}))') - ray(h, s, RE / (1 - k))))
+    ok('Hidden height matches a second method, worst miss in metres', worst < .01, worst)
+    d = ev('__cv.horizonOf(6*__cv.FT,__cv.bigR(.17))') / 1852; ok("Horizon at 6 ft matches the navigators' rule 1.17 x sqrt(feet), nautical miles", abs(d - 1.17 * 6 ** .5) < .02, (d, 1.17 * 6 ** .5))
+    ok('With no air, 6 ft gives about 3.0 miles', abs(ev('__cv.horizonOf(6*__cv.FT,__cv.bigR(0))/__cv.MI') - 3.0) < .02)
+    d = ev("(()=>{const p=__cv.ALL.find(p=>p.id==='can');return __cv.arc(p.spots[0].la,p.spots[0].lo,p.b[0].la,p.b[0].lo)/1000})()"); ok('Marseille to Canigou, against the 252.4 km from the Paris Observatory', abs(d - 252.4) < .6, d)
+    ok('Flat math: a line of sight to eye level is level', abs(ev('__cv.angleTo(100,50000,100,1e14)')) < 1e-9)
+    ok('Going under and rising to see it agree', ev("(()=>{const f=__cv,R=f.bigR(.17),D=f.goneAt(2,300,R);return Math.abs(f.eyeFor(D,300,R)-2)<1e-3&&Math.abs(f.hiddenAt(2,D,R)-300)<.01})()"))
+    st = lambda: ev('({...__cv.S})')
+    ok('Opens on Chicago from Indiana Dunes', '67% of Willis Tower' in h1() and '33.1 mi' in g.inner_text('#tiles'), (h1(), p1()))
+    for id in ev('__cv.ALL.map(p=>p.id)'):
+        tap('#subj'); tap(f'#sheet [data-id={id}]'); g.wait_for_timeout(200); t = h1() + ' | ' + p1(); s = ev('(()=>{const o=__cv.solve();return[o.hid,o.vis,o.H]})()')
+        ok('Look at: ' + id, abs(s[0] + s[1] - s[2]) < 1e-6 and not any(w in t for w in ('NaN', 'undefined', 'Infinity')), t)
+        for k in ('#why', '#more'):
+            tap(k); tap('#nums'); t = g.inner_text('#sheet'); ok('  numbers read right', not any(w in t for w in ('NaN', 'undefined', 'Infinity')), len(t)); tap('#sheet .done')
+    tap('#subj'); tap('#sheet [data-id=chi]'); tap('.tile[data-m=d]'); g.locator('#sheet [data-i="4"]').click(); g.wait_for_timeout(1100); ok('Grand Mere on a normal day: roof hidden, antennas show', 'roof' in h1(), (h1(), p1()))
+    tap('#more'); tap('#air [data-k="0.4"]'); tap('#sheet .done'); ok('Strong bending brings some back', '%' in h1(), h1()); tap('#more'); tap('#air [data-k="0.17"]'); tap('#sheet .done')
+    tap('.tile[data-m=t]'); g.locator('#sheet [data-i="4"]').click(); g.wait_for_timeout(300); ok('Pick another building, same spot', st()['t'] == 4 and st()['spot'] == 4, h1())
+    tap('.tile[data-m=d]'); g.fill('#sheet input', '20'); tap('#sheet .done'); ok('Type a distance', abs(st()['D'] - 20 * 1609.344) < 1 and st()['spot'] is None, st()['D'])
+    tap('.tile[data-m=h]'); b = g.locator('#scrub').bounding_box(); g.mouse.click(b['x'] + b['width'] * .6, b['y'] + 18); ok('Slider moves your eyes', st()['h'] > 30, st()['h'])
+    a = st()['h']; tap('#play'); g.wait_for_timeout(500); tap('#play'); ok('Play moves it', st()['h'] != a, (a, st()['h']))
+    tap('#cseg [data-c="1"]'); g.wait_for_timeout(900); ok('Flat shows everything, and is labeled', h1().startswith('All of') and g.is_visible('#whatif'), h1()); tap('#whatif'); g.wait_for_timeout(900); ok('Back to the real Earth', st()['flat'] == 0)
+    tap('#mag'); g.wait_for_timeout(900); ok('No zoom reads 1x', g.inner_text('#mag') == '1×', g.inner_text('#mag')); tap('#mag'); tap('#sseg [data-r="1"]'); g.wait_for_timeout(900); tap('#sseg [data-r="0"]')
+    b = g.locator('#cS').bounding_box(); a = st()['D']; g.mouse.move(b['x'] + 250, b['y'] + 200); g.mouse.down(); g.mouse.move(b['x'] + 300, b['y'] + 200, steps=4); g.mouse.up(); ok('Drag the side view to move it farther', st()['D'] > a, (a, st()['D']))
+    for k in ('0', '1'): tap(f'[data-full="{k}"]'); tap(f'[data-full="{k}"]')
+    g.wait_for_timeout(400); u = ev('location.hash'); w = st(); g.goto('about:blank'); g.goto('file://' + os.path.join(os.path.dirname(HERE), 'dev.html') + u); g.wait_for_timeout(700); s = st(); ok('A shared link brings it back', s['what'] == w['what'] and s['t'] == w['t'] and abs(s['D'] - w['D']) < 1 and abs(s['h'] - w['h']) < .01, u)
+    g.goto('about:blank'); g.goto('file://' + os.path.join(os.path.dirname(HERE), 'dev.html') + '#what=nope&D=-4&h=abc'); g.wait_for_timeout(500); ok('A broken link still opens', '%' in h1(), h1())
+    for wd in (390, 360, 320):
+        g.set_viewport_size({'width': wd, 'height': 640}); g.wait_for_timeout(300); x = ev("['#mag','#cseg','#pK .br'].map(q=>{const r=document.querySelector(q).getBoundingClientRect();return[Math.round(r.left),Math.round(r.right)]})"); ok(f'Bottom row fits a {wd} px phone', x[0][1] <= x[1][0] and x[1][1] <= x[2][0], x)
+    ok('No page errors', not g.errs, g.errs)
+print('\nALL GOOD' if not bad else f'\n{len(bad)} FAILED: {bad}'); raise SystemExit(bool(bad))
