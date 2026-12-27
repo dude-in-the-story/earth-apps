@@ -11,17 +11,6 @@ const times=km=>{const[a,b]=flightTime(km);return half(a)+'–'+half(b)+' h'};
 const ratio=r=>'×'+(r.gleason/r.globe).toFixed(2);
 const latWord=lat=>Math.round(lat)===0?'the equator':Math.round(Math.abs(lat))+'°'+(lat<0?'S':'N');
 const lengthAt=(r,t)=>t<=0?r.globe:t>=1?r.gleason:partsLength(r.parts,1-t);
-function say(){
-  const r=sel();if(!r)return['Add a route','Tap the route button at the top to pick two cities.'];
-  const g=r.gleason/r.globe,more=`The Gleason map makes it ${dist(r.gleason)}, ${g.toFixed(2)}× longer.`;
-  if(S.mode==='morph'&&S.t>0){const L=lengthAt(r,S.t),p=Math.round(S.t*100);
-    if(p>=100)return[`On the Gleason map it's ${dist(r.gleason)}`,`${g.toFixed(2)}× the real distance. Slide back to bend it into a globe again.`];
-    return[`${p}% of the way to the Gleason map`,`The route is ${dist(L)} now, ${(L/r.globe).toFixed(2)}× the real distance.`]}
-  if(r.emergency)return[`${r.code||'This flight'} landed in ${r.b[0]}`,`It was flying to ${r.planned[0]}. It flew ${dist(r.globe)}. ${r.point?'The Gleason map makes that '+dist(r.gleason)+'.':'The Gleason map makes it '+dist(r.gleason)+'.'}`];
-  const head=`${r.a[0]} to ${r.b[0]} is ${dist(r.globe)}`;
-  if(S.mode==='morph')return[head,'Press play to flatten the globe into the Gleason map.'];
-  if(g<1.03)return[head,'The Gleason map gets this one about right. It stays close to the North Pole, where the map is true.'];
-  return[head,more+(g>1.6?' Routes stretch more the farther south they go.':'')]}
 
 /* ---------- the slider: globe on the left, Gleason map on the right ---------- */
 let trackKey='';
@@ -31,20 +20,20 @@ function drawTrack(){
   const key=[W,r&&r.id,S.mi,S.mode==='morph'&&S.t>0&&S.t<1&&Math.round(S.t*200)].join();if(key===trackKey)return;trackKey=key;
   const c=$('#track'),d=Math.min(devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight;c.width=w*d;c.height=h*d;const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);
   x.save();x.beginPath();x.roundRect(0,0,w,h,6);x.clip();x.fillStyle='rgba(255,255,255,.1)';x.fillRect(0,0,w,h);
-  if(r){const lo=r.globe,hi=Math.max(r.gleason,lo*1.0001),g=x.createLinearGradient(0,0,w,0);g.addColorStop(0,'#5fe0e6');g.addColorStop(1,'#ff86ab');
-    x.beginPath();x.moveTo(0,h);for(let i=0;i<=64;i++)x.lineTo(i/64*w,h-(.25+.75*(r.profile[i]-lo)/(hi-lo))*h);x.lineTo(w,h);x.closePath();x.globalAlpha=.85;x.fillStyle=g;x.fill()}
+  if(r){const lo=r.globe,hi=Math.max(r.gleason,lo*1.0001);
+    x.beginPath();x.moveTo(0,h);for(let i=0;i<=64;i++)x.lineTo(i/64*w,h-(.25+.75*(r.profile[i]-lo)/(hi-lo))*h);x.lineTo(w,h);x.closePath();x.globalAlpha=.85;x.fillStyle=routeColor(r);x.fill()}
   x.restore();
   const m=$('#marks');m.innerHTML='';if(!r)return;
   const add=(t,c,at)=>{const s=document.createElement('span');s.className=c;s.textContent=t;m.append(s);const sw=s.offsetWidth;s.style.left=clamp(at*W-sw/2,0,W-sw)+'px';return[clamp(at*W-sw/2,0,W-sw),sw]};
-  const[a,aw]=add('Globe '+dist(r.globe),'g',0),[b]=add('Gleason '+dist(r.gleason),'f',1);
-  if(S.mode==='morph'&&S.t>0&&S.t<1){const[l,lw]=add(dist(lengthAt(r,S.t)),'',S.t);if(l<a+aw+8||l+lw>b-8)m.lastChild.remove()}}
+  const[a,aw]=add('Globe '+dist(r.globe),'g',0),A=m.lastChild,[b]=add('Gleason '+dist(r.gleason),'g',1),B=m.lastChild;
+  if(S.mode==='morph'&&S.t>0&&S.t<1){const[l,lw]=add(dist(lengthAt(r,S.t)),'',S.t);if(l<a+aw+8)A.remove();if(l+lw>b-8)B.remove()}}
 
 /* ---------- keep the controls in step ---------- */
 const DOWN='<svg width="16" height="16" viewBox="0 0 24 24" stroke-width="2.6"><path d="M6 9.5l6 6 6-6"/></svg>',BIG='<svg width="20" height="20" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>',SMALL='<svg width="20" height="20" viewBox="0 0 24 24"><path d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/></svg>',PLAY='<svg width="24" height="24" viewBox="0 0 24 24"><path d="M8 5.2v13.6L19 12z"/></svg>',STOP='<svg width="24" height="24" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
 const sideways=()=>matchMedia('(orientation:landscape) and (max-height:520px)').matches;
 function sync(){
   const r=sel(),m=S.mode==='morph',row=sideways();
-  const tl=r&&r.emergency?['','g','f','']:['g','','f',''];
+  const tl=r&&r.emergency?['','g','g','']:['g','','g','s'];document.documentElement.style.setProperty('--path',r?routeColor(r):PATH);
   $('#tiles').innerHTML=tl.map(c=>`<button class="tile ${c}" aria-haspopup="dialog"><b><em></em><i></i></b><span></span></button>`).join('');
   $$('.tile').forEach(b=>b.onclick=()=>open('nums'));
   $('#subj span').textContent=r?r.name.replace(' to ',' → '):'Add a route';$('#subj i').style.background=r?routeColor(r):'#fff';$('#subj i').hidden=!r;
@@ -62,7 +51,6 @@ function live(){
   else if(r){set(0,dist(r.globe),'Globe');set(1,about(r.globe),'Flight time');set(2,dist(r.gleason),'Gleason '+ratio(r));set(3,dist(r.flat),'Straight line')}
   else ['—','—','—','—'].forEach((v,i)=>set(i,v,['Globe','Flight time','Gleason','Straight line'][i]));
   const T=$('#tiles'),key=innerWidth+t.map(e=>e.textContent).join();if(T.dataset.key!==key){T.dataset.key=key;T.classList.remove('tight');T.classList.toggle('tight',[...T.children].some(e=>e.scrollWidth>e.clientWidth+1||e.firstChild.scrollWidth>e.firstChild.clientWidth+1||e.lastChild.scrollWidth>e.lastChild.clientWidth+1))}
-  const[a,b]=say().map(nb),h=$('#say h1'),q=$('#say p');if(h.textContent!==a)h.textContent=a;if(q.textContent!==b)q.textContent=b;q.hidden=$('#pF').clientHeight<230;
   $('[data-reset=G]').hidden=S.mode==='morph'||$('#pG').hidden||Math.abs(camera.tz-1)<.01;
   $('[data-reset=F]').hidden=S.mode==='morph'?Math.abs(morphView.tz-1)<.01&&Math.abs(flatView.tz-1)<.01&&!flatView.tx&&!flatView.ty:Math.abs(flatView.tz-1)<.01&&!flatView.tx&&!flatView.ty}
 
@@ -122,16 +110,16 @@ const SHEETS={
     on(){$$('#sheet [data-x]').forEach(b=>b.onclick=()=>{close();addRoute(routeFromKey('x'+b.dataset.x),1)});const go=$('#divgo'),ok=()=>{go.disabled=!(a.place&&p.place&&l.place)},a=placeBox('da','',ok),p=placeBox('dp','',ok),l=placeBox('dl','',ok);
       go.onclick=()=>{if(!go.disabled){close();addRoute(makeRoute(a.place,l.place,{planned:p.place,point:null}),1)}}}},
   nums:{t:'All the numbers',b(){const r=sel();if(!r)return'<p>Add a route first.</p>';$('#sheet h2').textContent=r.name;
-      let s=`<div class="group">${r.emergency?row('Planned, on the globe',dist(r.plannedArc.distance(1)))+row('Flown, on the globe',dist(r.globe),'gl'):row('On the globe',dist(r.globe),'gl')}${row('On the Gleason map',dist(r.gleason),'fl')+row('Gleason vs. globe',ratio(r))+row('Straight line on the map',dist(r.flat))}</div>`;
+      let s=`<div class="group">${r.emergency?row('Planned, on the globe',dist(r.plannedArc.distance(1)))+row('Flown, on the globe',dist(r.globe),'gl'):row('On the globe',dist(r.globe),'gl')}${row('On the Gleason map',dist(r.gleason),'gl')+row('Gleason vs. globe',ratio(r))+row('Straight line on the map',dist(r.flat),r.emergency?'':'st')}</div>`;
       s+=`<h3>Flight time</h3><div class="group">${row('About',nb(about(r.globe)))+row('Range',nb(times(r.globe)))}</div>`;
       s+=`<h3>Places</h3><div class="group">${row(esc(r.a[0]),where(r.a[1],r.a[2]))}${r.point?row('Turned around',where(r.point[1],r.point[2])):''}${row(esc(r.b[0]),where(r.b[1],r.b[2]))}${r.planned?row(esc(r.planned[0])+', planned',where(r.planned[1],r.planned[2])):''}</div>`;
       if(!r.emergency){const f=[['Flights',flightsBetween(r.a,r.b)],['Coming back',flightsBetween(r.b,r.a)]];
         s+=`<h3>Nonstop flights on file</h3>`+(f.some(x=>x[1].length)?`<div class="group">${f.map(([n,l])=>`<div class="line"><span class="tx">${n}<small>${l.length?esc(l.join(', ')):'None on file'}</small></span></div>`).join('')}</div>`:'<p class="fine">None on file for this pair.</p>')}
       return s+`<p class="fine">Flight time is the globe distance at 800 to 950 km/h, plus 45 minutes. It's a rough guide, not a schedule. Flight numbers come from Virtual Radar Server's standing data and may be out of date.</p>`},on(){}},
   why:{t:"What's going on",b(){const r=sel();
-      let s=`<p>The globe at the top is the real shape. <span class="gl">Its distances are real</span>, the ones airlines fly and charge for.</p><p>The Gleason map below is the same Earth peeled flat around the North Pole, like a rind laid on a table. Every line through the pole keeps its true length, so going straight north or south is right. <span class="fl">Going east or west gets stretched</span>, and more the farther south you go.</p>`;
+      let s=`<p>The globe at the top is the real shape. <span class="gl">Its distances are real</span>, the ones airlines fly and charge for.</p><p>The Gleason map below is the same Earth peeled flat around the North Pole, like a rind laid on a table. Every line through the pole keeps its true length, so going straight north or south is right. <b>Going east or west gets stretched</b>, and more the farther south you go.</p>`;
       s+=`<div class="group">${[60,30,0,-30,-45,-60].map(l=>row('At '+latWord(l),'×'+stretchAt(l).toFixed(2)+' east to west')).join('')}</div>`;
-      if(r){const g=r.gleason/r.globe,south=90-r.south/RAD;s+=`<h3>${esc(r.name)}</h3><p>This route goes as far south as ${latWord(south)}. On the Gleason map it's ${dist(r.gleason)}, ${g.toFixed(2)}× the ${dist(r.globe)} on the globe.${g>1.5?" That's why it looks so long down there.":''}</p><p>The straight line across the map is ${dist(r.flat)}. If the map were the real shape of the Earth, that would be the shortest possible trip. ${r.flat>r.globe*1.1?`Real flights take about ${nb(times(r.globe))}, which matches the globe, not the map.`:''}</p>`}
+      if(r){const g=r.gleason/r.globe,south=90-r.south/RAD;s+=`<h3>${esc(r.name)}</h3><p>This route goes as far south as ${latWord(south)}. On the Gleason map it's ${dist(r.gleason)}, ${g.toFixed(2)}× the ${dist(r.globe)} on the globe.${g>1.5?" That's why it looks so long down there.":''}</p><p>The <span class="${r.emergency?'':'st'}">straight line across the map</span> is ${dist(r.flat)}. If the map were the real shape of the Earth, that would be the shortest possible trip. ${r.flat>r.globe*1.1?`Real flights take about ${nb(times(r.globe))}, which matches the globe, not the map.`:''}</p>`}
       return s+`<p>Morph bends one into the other. The routes stay on the same ground the whole way, so you can watch each one stretch.</p><p class="fine">The globe is treated as a perfect sphere, which is off by under half a percent.</p>`},on(){}},
   more:{t:'Options',b(){return`<div class="group"><button class="line" role="switch" data-sw="mi" aria-checked="${!S.mi}"><span class="tx">Metric</span><i class="sw"></i></button><button class="line" role="switch" data-sw="all" aria-checked="${S.all}"><span class="tx">Show all routes<small>Off shows only the one you picked</small></span><i class="sw"></i></button><button class="line" role="switch" data-sw="grid" aria-checked="${S.grid}"><span class="tx">Latitude and longitude lines</span><i class="sw"></i></button></div>
       <div class="group" style="margin-top:14px"><button class="line" id="link"><span class="tx">Copy a link to these routes</span></button><button class="line" id="fresh"><span class="tx">Start over</span></button><button class="line" id="ver"><span class="tx"><span id="verT"></span><small id="verS"></small></span></button></div>
@@ -192,5 +180,5 @@ async function start(){
   addEventListener('resize',()=>{trackKey='';sync()});addEventListener('pagehide',saveNow);document.addEventListener('gesturestart',e=>e.preventDefault());
   restore();focusRoute(sel());Object.assign(camera,{lon:camera.tx,lat:camera.ty});Object.assign(morphView,{lon:morphView.tx,lat:morphView.ty});sync();
   requestAnimationFrame(t=>{last=t;frame(t)});watchNew();
-  /*DEV*/window.__gv={get S(){return S},get routes(){return routes},arc,straight,partsLength,stretchAt,makeRoute,routeFromKey,lookup,placeOf,keyOf,findPlaces,flightsBetween,open,close,pick,addRoute,removeRoute,setMode,sync,poke,say,camera,flatView,morphView,R};/*END*/
+  /*DEV*/window.__gv={get S(){return S},get routes(){return routes},arc,straight,partsLength,stretchAt,makeRoute,routeFromKey,lookup,placeOf,keyOf,findPlaces,flightsBetween,open,close,pick,addRoute,removeRoute,setMode,sync,poke,camera,flatView,morphView,R};/*END*/
 }

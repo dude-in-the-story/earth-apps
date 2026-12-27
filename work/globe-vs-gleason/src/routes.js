@@ -43,9 +43,10 @@ const DIVERTS=[['CI008','TPE','LAX','ANC',52.5,-165],['LH543','BOG','FRA','MAN',
   ['AA263','DFW','PEK','YYC',57.5,-110],['KE38','ORD','ICN','DYR',52.5,177.5],['LX40','ZRH','LAX','YFB',61.5,-60],['CI006','TPE','LAX','SFO',41.5,-127.5],
   ['QF64','JNB','SYD','PER',-32.5,102.5],['HA50','HNL','JFK','SFO',34,-135],['HA37','SAN','OGG','OAK',32.5,-120],['HA51','JFK','HNL','SEA',37.5,-112]];
 const lookup=code=>code==='SYA'?data.emergency.SYA:code==='OGG'?['Maui',...data.cities[data.iata.OGG].slice(1)]:data.cities[data.iata[code]];
-const COLORS=['#ffc65c','#5fe0e6','#ff86ab','#b9a4ff','#8ee6a0','#ffa36b','#7fb8ff','#f2e27a'];
+// yellow is the picked route and teal is its straight line, so the others never use those
+const PATH='#ffc65c',STRAIGHT='#5fe0e6',COLORS=['#b9a4ff','#ff86ab','#8ee6a0','#ffa36b','#7fb8ff'];
 let routes=[],seq=0;
-const routeColor=r=>r.emergency?'#ff6b5e':COLORS[r.color%COLORS.length];
+const routeColor=r=>r.emergency?'#ff6b5e':r===sel()?PATH:COLORS[r.color%COLORS.length];
 // a place as a short word for links: its airport code, its place in the list, or @lat_lon
 function keyOf(c){if(c[7]!=null){const code=c[5].find(x=>/^[A-Z]{3}$/.test(x)&&data.iata[x]===c[7]);return code||'c'+c[7]}const m=DIVERTS.find(d=>lookup(d[3])===c);return m?m[3]:'@'+(+c[1]).toFixed(3)+'_'+(+c[2]).toFixed(3)}
 function placeOf(k){if(/^[A-Z]{3}$/.test(k))return k==='SYA'||k==='OGG'||data.iata[k]!=null?lookup(k):null;if(/^c\d+$/.test(k))return data.cities[+k.slice(1)]||null;
@@ -56,6 +57,7 @@ function makeRoute(a,b,div){
   r.name=emergency&&r.code?r.code:a[0]+' to '+b[0];
   r.south=Math.max(...parts.map(p=>p.south));
   r.profile=Array.from({length:65},(_,i)=>i===0?r.globe:i===64?r.gleason:partsLength(parts,1-i/64));
+  if(!div)r.line=mapLine(a,b);
   if(div)r.plannedArc=arc(a,div.planned);
   r.key=div?(div.code?'x'+DIVERTS.findIndex(d=>d[0]===div.code):['d',keyOf(a),keyOf(div.planned),keyOf(b)].join('~')):keyOf(a)+'~'+keyOf(b);
   // a spot a little off the middle of the route, toward the equator, so the whole line shows on the globe

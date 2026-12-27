@@ -46,6 +46,8 @@ function arc(a,b){
 const partsLength=(parts,k)=>parts.reduce((s,p)=>s+p.distance(k),0);
 // straight across the Gleason map, as if it were the real shape of the Earth
 const straight=(a,b)=>{const p=xyz(polar(cityVector(a)),0),q=xyz(polar(cityVector(b)),0);return R*Math.hypot(p[0]-q[0],p[1]-q[1])};
+// that same line as places on the ground, so it can be drawn
+const mapLine=(a,b)=>{const p=xyz(polar(cityVector(a)),0),q=xyz(polar(cityVector(b)),0);return Array.from({length:129},(_,i)=>{const x=lerp(p[0],q[0],i/128),y=lerp(p[1],q[1],i/128);return[Math.hypot(x,y),Math.atan2(x,y)]})};
 // how much the Gleason map stretches east and west at a latitude. North and south it is always true
 const stretchAt=lat=>{const t=(90-lat)*RAD;return t<1e-6?1:t/Math.sin(t)};
 
@@ -147,7 +149,7 @@ function draw(id,kind){
   gl.drawElements(gl.TRIANGLES,st.count,gl.UNSIGNED_SHORT,0);
   ctx.setTransform(dw/w,0,0,dh/h,0,0);ctx.clearRect(0,0,w,h);
   if(f.k===1)halo(ctx,f,w,h);
-  drawRoutes(ctx,projection(f,w,h),w,h);
+  drawRoutes(ctx,projection(f,w,h),w,h,kind==='flat'?1:kind==='morph'?clamp((S.t-.8)/.2,0,1):0);
 }
 // a thin glow of air around the globe, fading as it flattens
 function halo(ctx,f,w,h){const r=f.scale,cx=w/2+f.x,cy=h/2+f.y;if(r<4)return;
@@ -161,7 +163,8 @@ function trace(ctx,segments,project){ctx.beginPath();
     else{if((prev[2]>=0)!==(n[2]>=0)){const f=prev[2]/(prev[2]-n[2]),e=[lerp(prev[0],n[0],f),lerp(prev[1],n[1],f)];if(prev[2]>=0)ctx.lineTo(...e);else ctx.moveTo(...e)}if(n[2]>=0)ctx.lineTo(n[0],n[1])}
     prev=n}}}
 const HALO='rgba(4,10,28,.78)';
-function drawRoutes(ctx,project,w,h){
+// flat: how much to show the straight line, which only means something on the flat map
+function drawRoutes(ctx,project,w,h,flat){
   const dots=new Map(),sel=routes[S.sel];ctx.lineJoin=ctx.lineCap='round';
   const stroke=(parts,color,width,dash=[],alpha=1,glow=false)=>{trace(ctx,parts.flatMap(p=>p.path),project);ctx.setLineDash(dash);ctx.globalAlpha=alpha;
     ctx.strokeStyle=HALO;ctx.lineWidth=width+3;ctx.stroke();
@@ -172,7 +175,7 @@ function drawRoutes(ctx,project,w,h){
   const shown=routes.filter((r,i)=>S.all||i===S.sel);
   for(const r of shown)if(r.planned){const on=r===sel;stroke([r.plannedArc],'rgba(255,255,255,.75)',on?2:1.5,[1,6],on?1:.55);mark(r.planned,'#cfd8e6',on)}
   for(const r of shown){if(r===sel)continue;const c=routeColor(r);stroke(r.parts,c,2,[],.62);mark(r.a,c,0);mark(r.b,c,0)}
-  if(sel){const c=routeColor(sel);stroke(sel.parts,c,3.2,[],1,true);mark(sel.a,c,1);mark(sel.b,c,1);if(sel.point)mark(sel.point,'#ffc65c',1,'diamond')}
+  if(sel){const c=routeColor(sel);stroke(sel.parts,c,3.2,[],1,true);if(sel.line&&flat>0)stroke([{path:[sel.line]}],STRAIGHT,2.6,[],flat);mark(sel.a,c,1);mark(sel.b,c,1);if(sel.point)mark(sel.point,'#ffc65c',1,'diamond')}
   for(const d of dots.values()){ctx.beginPath();
     if(d.kind==='diamond'){ctx.moveTo(d.x,d.y-7);ctx.lineTo(d.x+7,d.y);ctx.lineTo(d.x,d.y+7);ctx.lineTo(d.x-7,d.y);ctx.closePath()}else ctx.arc(d.x,d.y,d.on?4.6:3.4,0,TAU);
     ctx.fillStyle=d.color;ctx.strokeStyle=d.kind==='diamond'?'#3a2600':'#06122b';ctx.lineWidth=2;ctx.fill();ctx.stroke()}

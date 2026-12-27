@@ -10,6 +10,7 @@ A rebuild of the first Globe vs. Gleason, on the Earth Apps design.
 - **Morph:** from the dock slider, the play button, or the Two maps / Morph switch
 - **Routes:** add by city, airport code or a typed point. Four to try, 16 real emergency diversions, or your own diversion
 - **Numbers:** globe, flight time, Gleason, straight line, plus every number and the nonstop flights on file in a sheet
+- **Color matched:** yellow route on both maps, teal straight line on the Gleason map, same colors on their numbers
 - **Explain:** behind the question mark, with how much the map stretches east to west at each latitude
 - **Sharing:** the address holds the routes, so a link opens the same thing
 - **Updates:** checks for a newer version, like the other apps. Nothing is loaded from other sites
@@ -32,6 +33,8 @@ The first version is in the git history, before December 27, 2026.
 
 | Decision | Why |
 | --- | --- |
+| No sentences over the maps | Jeremy's call. They covered the routes, and the numbers are in the dock |
+| Line colors match the dock numbers | Jeremy's call. You can see which distance is which line |
 | Globe on top, Gleason below, at every size but a phone on its side | Jeremy likes it that way |
 | Kept the address flight-paths.html | Old links keep working |
 | Data carried over as is | The airports, cities and flights were already right |
