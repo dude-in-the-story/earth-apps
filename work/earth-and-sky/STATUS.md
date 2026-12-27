@@ -10,7 +10,7 @@ Last updated December 26, 2026.
 - **Ground:** satellite color, real coast directions, generic skylines and hills
 - **Planets:** all seven, in a checklist with select all and deselect all, telescope view with real phase, tilt and size, and the yearly path with the backward loop
 - **Stars:** live star trails of 1 to 24 hours, and yearly parallax and aberration for six stars
-- **Missions:** 11 real flights and 9 satellites, each with a map, a chase view of the ship, a clear window view, a slider, and a button that flies to the next stop in 5 seconds
+- **Missions:** 11 real flights and 9 satellites, each with a map, a chase view of the ship, a clear window view, a slider, start, pause and start over, and a list of stops under the date
 - **Other worlds:** stand on the Moon or any planet, with its moons, Saturn's rings, sunrises, and the other planets
 - **Finder:** in the compass, points you to Polaris, the Sun, the Moon or a planet
 - **Lens:** natural by default (straight lines stay straight), wide and fisheye in the compass

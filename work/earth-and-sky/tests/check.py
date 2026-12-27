@@ -66,9 +66,11 @@ with page() as g:
     bad = g.evaluate('''()=>{const e=__es,B=[],d=(a,b)=>a.reduce((t,x,i)=>t+x*b[i],0),n=a=>Math.hypot(...a);for(const m of e.MIS){try{const y=e.shipyard();e.board(m.id,.4);const r=e.ride(),k=e.shipFor(m,r.t);e.SHIP[k](y);const A=e.attitude(r),V=y.V;if(!(V.length>3000)||!V.every(isFinite)||!(y.r>1))B.push(m.id+' model');if(A.some((a,i)=>Math.abs(n(a)-1)>1e-6||Math.abs(d(a,A[(i+1)%3]))>1e-6))B.push(m.id+' attitude')}catch(x){B.push(m.id+' '+x.message)}}
       e.board('voyager1',.6);let r=e.ride(),E=r.c.find(x=>x.b==='Earth').q;if(d(e.attitude(r)[2],E)/n(E)<.9999)B.push('Voyager dish not at Earth');e.board('parker',.5);r=e.ride();E=r.c.find(x=>x.b==='Sun').q;if(d(e.attitude(r)[2],E)/n(E)<.9999)B.push('Parker shield not at Sun');return B}''')
     ok('Every mission has a ship that points the right way', not bad, bad); tap('#shipb'); c0 = g.evaluate('__es.S.chase'); tap('#shipb'); ok('Ship button hides and shows it', [c0, g.evaluate('__es.S.chase')] == [False, True], c0)
-    tap('#place'); g.locator('#mlist [data-m=voyager2]').click(); tap('#viewseg [data-v="1"]'); tap('#viewseg [data-v="0"]'); tap('#nexts'); g.wait_for_timeout(8000)
+    tap('#place'); g.locator('#mlist [data-m=voyager2]').click(); tap('#viewseg [data-v="1"]'); tap('#viewseg [data-v="0"]'); bt = lambda: g.inner_text('#nexts')
+    seq = [bt()]; tap('#nexts'); g.wait_for_timeout(300); seq += [bt()]; tap('#nexts'); g.wait_for_timeout(300); seq += [bt()]; mid = ms()[1]; tap('#play'); g.wait_for_timeout(300); ok('Start, Pause, Start, then start over', seq == ['Start', 'Pause', 'Start'] and mid > 0 and ms()[1] == 0, (seq, mid, ms()))
+    tap('#when'); g.locator('#klist button').nth(1).click(); g.wait_for_timeout(8000)
     ok('One tap flies to Jupiter and stops', abs(ms()[1] - g.evaluate("__es.S.ms.u(__es.S.ms.F[1].t)")) < 1e-6 and not g.evaluate('__es.S.playing'), ms())
-    tap('#when'); g.locator('#klist button').last.click(); g.wait_for_timeout(8000); ok('Go to Today', ms()[1] == 1, ms())
+    tap('#when'); g.locator('#klist button').last.click(); g.wait_for_timeout(8000); ok('Go to Today', ms()[1] == 1 and bt() == 'Start over', (ms(), bt()))
     sub('sun'); ok('Leaving the ship', ms()[0] is None and st()[0] == 'sun', st())
     tap('#more'); tap('[data-sw=noTilt]'); tap('[data-sw=geo]'); tap('#sMore .done'); tap('#whatif'); tap('#place'); tap('#sPlace .done')
     g.set_viewport_size({'width': 360, 'height': 640}); g.wait_for_timeout(300)
