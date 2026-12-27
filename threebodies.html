@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#080a24">
+<meta name="description" content="Why three bodies can't be solved like two. Run the same start twice with one star moved by a foot, and watch the futures split.">
+<title>Three Bodies</title>
+<meta name="claude:search" content="An interactive gravity app about the three-body problem. Two views run side by side from the same start, except one star is moved by as little as a foot, so you can watch the two futures split. Includes repeating orbits such as the figure eight, plus the Sun, Earth and Moon. Dark, glowing, full screen, made for phones.">
+<style>
+/* Palette. Each color has one job
+   gold, blue, pink  the three bodies. Pink is always the one that gets moved
+   mint  the two versions match
+   sand  out of step
+   ember the two versions have split */
+:root{--ink:#080a24;--sun:#ffc65c;--sea:#7de8c8;--you:#ff5d8f;--dock:#0d1030;--glass:rgba(14,16,50,.5);--hair:rgba(255,255,255,.13);--dim:rgba(255,255,255,.72);
+  --top:calc(env(safe-area-inset-top,0px) + 24px);--ease:cubic-bezier(.32,.72,0,1);color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--ink);color:#fff;touch-action:none}
+body{font:400 15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--sun);outline-offset:3px}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+#panes{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.pane{position:relative;overflow:hidden;min-height:0;min-width:0;flex:1 1 0}
+.pane canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.pane canvas{cursor:grab}.pane canvas:active{cursor:grabbing}.pane canvas.g{pointer-events:none}
+.glass,.round,.seg{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5)}
+.round{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;transition:transform .2s var(--ease);text-decoration:none;color:#fff}
+.round:active{transform:scale(.92)}
+.abs{position:absolute;z-index:3}
+#back{left:14px;top:var(--top)}
+#more{right:14px;top:var(--top)}
+#why{right:14px;top:14px}
+.br{right:14px;bottom:14px}
+.seg{display:inline-flex;padding:3px;border-radius:13px}
+.seg button{min-height:38px;padding:0 15px;border-radius:10px;font-weight:500;color:var(--dim);white-space:nowrap;transition:background .25s,color .25s}
+.seg button[aria-pressed=true]{background:rgba(255,255,255,.2);color:#fff;box-shadow:0 1px 5px rgba(0,0,0,.18)}
+.pane>.seg{left:50%;bottom:14px;transform:translateX(-50%)}
+#spd{left:14px;bottom:14px;height:44px;min-width:52px;padding:0 13px;border-radius:22px;font-weight:600;font-variant-numeric:tabular-nums}
+#spd:active{transform:scale(.95)}
+
+#grip{position:absolute;z-index:4;left:0;right:0;height:26px;width:110px;margin:-13px auto 0;display:grid;place-items:center;cursor:row-resize;touch-action:none}
+#grip i{width:42px;height:5px;border-radius:3px;background:rgba(255,255,255,.75);box-shadow:0 0 6px rgba(0,0,0,.35)}
+#say{left:18px;top:14px;right:70px;pointer-events:none;text-shadow:0 1px 10px rgba(0,8,30,.55),0 0 2px rgba(0,8,30,.35)}
+#say h1{margin:0;font-size:22px;line-height:1.2;font-weight:650;letter-spacing:-.015em;text-wrap:balance}
+#say p{margin:4px 0 0;font-size:15px;line-height:1.35;font-weight:500;text-wrap:pretty;max-width:30em}
+
+#subj{left:50%;top:var(--top);transform:translateX(-50%);z-index:4;height:44px;padding:0 14px 0 18px;border-radius:22px;display:flex;align-items:center;gap:6px;font-size:17px;font-weight:600;white-space:nowrap}
+#subj svg{opacity:.75}
+#tiles[hidden]+#run{grid-column:1/-1}
+#subj{height:50px;border-radius:25px;text-align:left}#subj span{display:block;line-height:1.15}#subj small{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:12.5px;line-height:1.1;font-weight:500;color:var(--dim)}#subj i{width:7px;height:7px;border-radius:50%}#subj em{font-style:normal}
+#ask{display:block;margin-bottom:3px;font-size:14px;font-weight:650}
+.pane>#vseg{left:14px;transform:none}#vseg button{padding:0 13px}
+#tour{left:14px;bottom:14px;height:44px;border-radius:22px;display:flex;align-items:center}#tour button{height:44px;min-width:66px;padding:0 16px;font-weight:600}#next{color:var(--sun)}#dots{display:flex;gap:6px}#dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.3)}#dots i.on{background:#fff}
+
+#dock{position:relative;z-index:5;background:var(--dock);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+#tiles{display:flex;gap:2px}
+.tile{flex:1 0 auto;min-width:78px;text-align:left;padding:8px 8px 9px;border-radius:14px;color:var(--dim);transition:background .25s,color .25s}
+.tile b{display:flex;align-items:center;gap:3px;font:600 20px/1.2 ui-rounded,"SF Pro Rounded",-apple-system,"Segoe UI Variable Display","Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap}
+.tile span{display:block;overflow:hidden;text-overflow:ellipsis;margin-top:2px;font-size:12.5px;white-space:nowrap;width:0;min-width:100%}
+.tile i{font-style:normal}
+.tile[aria-pressed=true]{background:rgba(255,255,255,.12);color:#fff}
+#run{display:flex;align-items:center;gap:14px;padding:0 4px}
+#play{flex:none;width:50px;height:50px;border-radius:50%;background:#fff;color:#0d1030;display:grid;place-items:center;transition:transform .2s var(--ease)}
+#play:active{transform:scale(.93)}
+#play svg{fill:currentColor;stroke:none}
+#scrub{position:relative;flex:1;margin-left:5px;height:54px;cursor:pointer;touch-action:none;border-radius:8px;min-width:0}
+#track{position:absolute;left:0;top:8px;width:100%;height:20px;border-radius:6px}
+#thumb{position:absolute;top:18px;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.4),0 0 0 .5px rgba(0,0,0,.2);transition:transform .2s var(--ease)}
+#scrub.on #thumb{transform:scale(1.16)}
+#marks{position:absolute;left:0;right:0;top:35px;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+#marks span{position:absolute;white-space:nowrap}
+
+/* sheets */
+#scrim{position:fixed;inset:0;z-index:20;background:rgba(3,5,14,.28);opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+#scrim.on{opacity:1;visibility:visible}#scrim.clear{background:none}
+.sheet{position:fixed;z-index:21;left:0;right:0;bottom:0;max-height:72dvh;display:flex;flex-direction:column;background:rgba(24,27,66,.95);-webkit-backdrop-filter:blur(34px) saturate(1.7);backdrop-filter:blur(34px) saturate(1.7);border-radius:26px 26px 0 0;transform:translateY(103%);visibility:hidden;transition:transform .42s var(--ease),visibility .42s;touch-action:pan-y}
+.sheet:focus{outline:0}
+.sheet.on{transform:none;visibility:visible}
+.sheet header{flex:none;padding:22px 20px 12px;display:flex;align-items:center;justify-content:space-between;position:relative;touch-action:none}
+.sheet header::before{content:"";position:absolute;left:50%;top:8px;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:rgba(255,255,255,.28)}
+.sheet h2{margin:0;font-size:22px;line-height:1.2;font-weight:650;letter-spacing:-.015em;text-wrap:balance}
+.done{min-height:44px;padding:0 4px 0 16px;font-weight:600;font-size:17px;color:var(--sun)}
+.body{overflow-y:auto;overscroll-behavior:contain;padding:2px 20px calc(24px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}
+.body p{margin:0 0 14px;font-size:17px;line-height:1.47;color:rgba(255,255,255,.88);max-width:36em}
+.body h3{margin:22px 0 8px;font-size:15px;font-weight:600;color:var(--dim)}
+.body h3:first-child{margin-top:0}
+.body .fine{font-size:14px;line-height:1.42;color:var(--dim);margin:12px 0 0}
+.see{color:var(--sun);font-weight:600}.hid{color:var(--sea);font-weight:600}.me{color:#ff86ab;font-weight:600}
+.group{border-radius:16px;background:rgba(255,255,255,.075);overflow:hidden}
+.line{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:50px;padding:9px 16px;text-align:left;font-size:17px;position:relative}
+.line+.line::before{content:"";position:absolute;left:16px;right:0;top:0;height:1px;background:var(--hair)}
+button.line:active{background:rgba(255,255,255,.08)}
+.line small{display:block;margin-top:2px;font-size:14px;line-height:1.35;color:var(--dim)}
+.line .v{color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.line[aria-current=true] .tx{color:var(--sun)}
+.tx{flex:1;min-width:0}.ic{flex:none;width:44px;height:44px}.ic canvas{width:44px;height:44px;display:block;animation:in .3s}@keyframes in{from{opacity:0}}sup{font-size:.7em;line-height:0}
+.sw{flex:none;width:51px;height:31px;border-radius:16px;background:rgba(255,255,255,.2);position:relative;transition:background .25s}
+.sw::after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .28s var(--ease)}
+[aria-checked=true] .sw{background:var(--sun)}[aria-checked=true] .sw::after{transform:translateX(20px)}
+.field{display:flex;align-items:center;gap:9px;height:54px;padding:0 16px;border-radius:14px;background:rgba(255,255,255,.1);margin-bottom:12px;color:var(--dim);font-size:17px}
+.field input{flex:1;min-width:0;height:100%;border:0;background:none;outline:0;font-size:24px;font-weight:600;color:#fff;-webkit-user-select:text;user-select:text;font-variant-numeric:tabular-nums}
+.field:focus-within{box-shadow:0 0 0 2px var(--sun)}
+.pad{padding:12px 16px 14px}.pad .row{display:flex;justify-content:space-between;font-size:17px;margin-bottom:10px}
+.pad .seg{display:flex;background:rgba(255,255,255,.1)}.pad .seg button{flex:1;padding:0 6px}
+input[type=range]{width:100%;height:34px;margin:8px 0 0;accent-color:var(--sun);touch-action:none}
+.soft{display:block;width:100%;min-height:48px;border-radius:14px;background:rgba(255,255,255,.1);font-weight:600;font-size:16px;color:var(--sun);margin-top:16px}
+#toast{position:absolute;z-index:6;left:50%;bottom:70px;transform:translate(-50%,16px);opacity:0;visibility:hidden;display:flex;align-items:center;gap:14px;min-height:44px;padding:0 18px;border-radius:22px;background:rgba(24,27,66,.95);white-space:nowrap;max-width:calc(100% - 28px);transition:opacity .25s,transform .35s var(--ease),visibility .35s}
+#toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+#toast button{color:var(--sun);font-weight:600;min-height:44px}
+
+.tile:last-child{min-width:82px}#tiles.tight{gap:0}#tiles.tight .tile{min-width:71px;padding:8px 6px 9px}#tiles.tight b{font-size:17px;gap:1px}#tiles.tight span{font-size:11.5px;letter-spacing:-.01em}
+@media (max-width:359px){#dock{padding-left:8px;padding-right:8px}#tiles.tight .tile{min-width:65px;padding:8px 4px 9px}#tiles.tight{gap:1px}.seg button{padding:0 11px}}
+@media (min-width:700px),(orientation:landscape){
+  :root{--top:calc(env(safe-area-inset-top,0px) + 16px)}
+  #panes{flex-direction:row}
+  #why{top:var(--top);right:68px}
+  #say{top:calc(var(--top) + 2px);right:128px;left:24px}
+  #grip{left:auto;right:auto;top:0;bottom:0;height:110px;width:26px;margin:auto 0 auto -13px;cursor:col-resize}
+  #grip i{width:5px;height:42px}
+  #dock{grid-template-columns:minmax(370px,42%) minmax(0,1fr);gap:22px;align-items:center;padding:10px 22px calc(10px + env(safe-area-inset-bottom,0px))}
+  .sheet{left:auto;right:16px;bottom:16px;width:390px;max-height:calc(100dvh - 32px);border-radius:26px;transform:translateX(110%)}
+  .body{padding-bottom:22px}
+}
+@media (min-width:1000px){#say h1{font-size:27px}#say p{font-size:17px}.tile b{font-size:26px}}
+@media (orientation:landscape) and (max-height:480px){#dock{padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom,0px))}.tile{padding:4px 8px}.tile b{font-size:19px}#say h1{font-size:19px}#say p{font-size:14px}}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
+body.konly #say,body.konly #why{top:calc(var(--top) + 54px)}
+@media (min-width:700px),(orientation:landscape){body.konly #why{top:var(--top)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <main id="panes">
+    <section class="pane" id="pS" aria-label="The first version">
+      <canvas id="gS" class="g" aria-hidden="true"></canvas><canvas id="cS" role="img" aria-label="Three bodies moving under gravity"></canvas>
+      <button class="abs glass" id="spd" aria-label="Speed"></button>
+      <div class="seg abs" id="sseg" role="group" aria-label="Camera"><button data-r="0">Still</button><button data-r="1">Turning</button></div>
+      <button class="round abs br" data-full="0"></button>
+    </section>
+    <section class="pane" id="pK" aria-label="The same start with one body moved">
+      <canvas id="gK" class="g" aria-hidden="true"></canvas><canvas id="cK" role="img" aria-label="The same three bodies, with one moved slightly at the start"></canvas>
+      <div class="abs" id="say"><small id="ask" hidden></small><h1></h1><p></p></div>
+      <button class="round abs" id="why" aria-label="Explain what I'm seeing"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M9 9.2a3.1 3.1 0 1 1 4.6 2.7c-1 .6-1.6 1.2-1.6 2.4M12 18v.01"/></svg></button>
+      <div class="seg abs" id="vseg" role="group" aria-label="What is different in this view"><button data-v="n">Nudged</button><button data-v="s">Steps</button><button data-v="o">Odds</button></div>
+      <div class="abs glass" id="tour" role="group" aria-label="Walkthrough" hidden><button id="prev">Back</button><span id="dots" role="img"></span><button id="next">Next</button></div>
+      <button class="round abs br" data-full="1"></button>
+      <div id="toast" role="status"><span></span><button hidden></button></div>
+    </section>
+    <!--BACK--><a class="round abs" id="back" href="./" aria-label="All apps"><svg width="22" height="22" viewBox="0 0 24 24" stroke-width="2.4"><path d="M14.5 5l-7 7 7 7"/></svg></a><!--/BACK-->
+    <button class="abs glass" id="subj" aria-haspopup="dialog"><div><span></span><small><i></i><em></em></small></div><svg width="16" height="16" viewBox="0 0 24 24" stroke-width="2.6"><path d="M6 9.5l6 6 6-6"/></svg></button>
+    <button class="round abs" id="more" aria-label="Options"><svg width="22" height="22" viewBox="0 0 24 24" style="stroke:none;fill:#fff"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+    <div id="grip" role="separator" aria-label="Resize the two views"><i></i></div>
+  </main>
+  <footer id="dock">
+    <div id="tiles"></div>
+    <div id="run">
+      <button id="play" aria-label="Play"></button>
+      <div id="scrub" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100"><canvas id="track"></canvas><div id="marks"></div><div id="thumb"></div></div>
+    </div>
+  </footer>
+</div>
+<div id="scrim"></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" tabindex="-1"><header><h2></h2><button class="done">Done</button></header><div class="body"></div></section>
+<script>
+'use strict';
+/* ---------- gravity ----------
+   Newton's law and nothing else. Units: the Sun's mass, the Earth-Sun distance, and G = 1, so one unit of time is a year / 2 pi.
+   Each step writes the motion as a power series of 20 terms, good to about 16 digits, then starts a new series where that one ends.
+   State is x0 y0 x1 y1 ... vx0 vy0 ... for n bodies. */
+const P=20,YEAR=2*Math.PI;
+function fly(m,s0,T,max=60000){
+  const n=m.length,D=4*n,W=D*(P+1),pairs=[];for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)pairs.push([i,j]);
+  let buf=new Float64Array(W*256),ts=[0],k=0,t=0,s=Float64Array.from(s0),near=Infinity;const lost=new Float64Array(D);
+  const dx=new Float64Array(P+1),dy=new Float64Array(P+1),X=pairs.map(()=>[new Float64Array(P+1),new Float64Array(P+1),new Float64Array(P+1),new Float64Array(P+1)]);
+  while(t<T&&k<max){
+    if((k+1)*W>buf.length){const b=new Float64Array(buf.length*2);b.set(buf);buf=b}
+    const c=buf.subarray(k*W,(k+1)*W);c.fill(0);for(let d=0;d<D;d++)c[d*(P+1)]=s[d];// c[d*(P+1)+q] is term q of coordinate d
+    for(let q=0;q<P;q++){
+      for(let d=0;d<2*n;d++)c[d*(P+1)+q+1]=c[(d+2*n)*(P+1)+q]/(q+1);
+      for(let e=0;e<pairs.length;e++){const[i,j]=pairs[e],[ex,ey,r2,u]=X[e];
+        ex[q]=c[2*j*(P+1)+q]-c[2*i*(P+1)+q];ey[q]=c[(2*j+1)*(P+1)+q]-c[(2*i+1)*(P+1)+q];
+        let a=0;for(let l=0;l<=q;l++)a+=ex[l]*ex[q-l]+ey[l]*ey[q-l];r2[q]=a;
+        if(q===0){u[0]=Math.pow(a,-1.5);if(a<near)near=a}else{let b=0;for(let l=0;l<q;l++)b+=(-1.5*(q-l)-l)*r2[q-l]*u[l];u[q]=b/(q*r2[0])}
+        let ax=0,ay=0;for(let l=0;l<=q;l++){ax+=ex[l]*u[q-l];ay+=ey[l]*u[q-l]}
+        const vi=(2*n+2*i)*(P+1)+q+1,vj=(2*n+2*j)*(P+1)+q+1;c[vi]+=m[j]*ax;c[vi+P+1]+=m[j]*ay;c[vj]-=m[i]*ax;c[vj+P+1]-=m[i]*ay}
+      for(let d=2*n;d<D;d++)c[d*(P+1)+q+1]/=q+1}
+    // step size from how fast the last two terms shrink (Jorba and Zou, 2005)
+    let a=0,b=0,z=0;for(let d=0;d<D;d++){z=Math.max(z,Math.abs(c[d*(P+1)]));a=Math.max(a,Math.abs(c[d*(P+1)+P-1]));b=Math.max(b,Math.abs(c[d*(P+1)+P]))}z=Math.max(1,z);
+    let h=Math.min(Math.pow(z/a,1/(P-1)),Math.pow(z/b,1/P))/Math.E**2*Math.exp(-.7/(P-1));if(!(h>1e-13))break;
+    for(let d=0;d<D;d++){let v=0;for(let q=P;q>0;q--)v=(v+c[d*(P+1)+q])*h;const y=v-lost[d],w=s[d]+y;lost[d]=(w-s[d])-y;s[d]=w}// carry the rounding forward
+    t+=h;k++;ts.push(t)}
+  return{n,m,D,W,buf:buf.slice(0,k*W),ts:Float64Array.from(ts),k,T:Math.min(T,t),near:Math.sqrt(near)}}
+// which step holds time t
+function stepAt(f,t){let a=0,b=f.k-1;while(a<b){const c=(a+b+1)>>1;f.ts[c]<=t?a=c:b=c-1}return a}
+function evalStep(f,i,h,out,all){const o=i*f.W,D=all?f.D:2*f.n;for(let d=0;d<D;d++){const p=o+d*(P+1);let v=f.buf[p+P];for(let q=P-1;q>=0;q--)v=v*h+f.buf[p+q];out[d]=v}return out}
+function at(f,t,out=[],all=false){t=Math.max(0,Math.min(f.T,t));const i=stepAt(f,t);return evalStep(f,i,t-f.ts[i],out,all)}
+function energy(m,s){const n=m.length;let e=0;for(let i=0;i<n;i++){e+=m[i]*(s[2*n+2*i]**2+s[2*n+2*i+1]**2)/2;for(let j=i+1;j<n;j++)e-=m[i]*m[j]/Math.hypot(s[2*i]-s[2*j],s[2*i+1]-s[2*j+1])}return e}
+/* The plain way to do it: work out the pull, hop ahead by a fixed amount of time, repeat (leapfrog, the usual textbook method).
+   Used to show why the size of the hop matters. Everything else in the app uses fly */
+function hops(m,s0,T,dt){const n=m.length,v=2*n,s=Float64Array.from(s0),a=new Float64Array(v),N=Math.ceil(T/dt-1e-9),skip=Math.max(1,Math.ceil(N/14000)),C=v+1,rows=new Float32Array((Math.floor(N/skip)+2)*C);let near=Infinity,q=0;
+  const pull=()=>{a.fill(0);for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const x=s[2*j]-s[2*i],y=s[2*j+1]-s[2*i+1],r=x*x+y*y,u=1/(r*Math.sqrt(r));if(r<near)near=r;a[2*i]+=m[j]*x*u;a[2*i+1]+=m[j]*y*u;a[2*j]-=m[i]*x*u;a[2*j+1]-=m[i]*y*u}};pull();
+  for(let k=0;k<=N;k++){if(k%skip===0||k===N){rows[q*C]=k*dt;for(let d=0;d<v;d++)rows[q*C+1+d]=s[d];q++}if(k===N)break;for(let d=0;d<v;d++){s[v+d]+=a[d]*dt/2;s[d]+=s[v+d]*dt}pull();for(let d=0;d<v;d++)s[v+d]+=a[d]*dt/2}
+  return{rows:rows.subarray(0,q*C),end:Array.from(s),near:Math.sqrt(near)}}
+
+/* ---------- scenes ----------
+   m: weights in Suns. s: start, x y x y x y then speeds. T: how long to run. lap: length of one lap, if it repeats.
+   rate: how much time passes per second at 1x. size: how far apart things are, used to decide when two versions have split */
+const GOLD='#ffc65c',BLUE='#6db3ff',PINK='#ff6f9f',STARS=['Gold','Blue','Pink'];
+const AU=1.495978707e11,FT=.3048,MI=1609.344;
+const eq=(a,b)=>[-1,0,1,0,0,0,a,b,a,b,-2*a,-2*b];
+// everything turning together at a steady rate w
+const ring=(p,w)=>[...p.flat(),...p.flatMap(([x,y])=>[-w*y,w*x])];
+const spin=(p,w)=>t=>{const c=Math.cos(w*t),s=Math.sin(w*t);return p.flatMap(([x,y])=>[x*c-y*s,x*s+y*c])};
+// put the balance point of the three at the center, standing still
+function center(m,s){const n=m.length,M=m.reduce((a,b)=>a+b),o=[...s];for(let k=0;k<4;k++){let c=0;for(let i=0;i<n;i++)c+=m[i]*s[(k>1?2*n:0)+2*i+(k&1)];for(let i=0;i<n;i++)o[(k>1?2*n:0)+2*i+(k&1)]-=c/M}return o}
+
+const TRI=[0,1,2].map(i=>{const a=Math.PI/2+i*2*Math.PI/3;return[Math.cos(a),Math.sin(a)]}),TW=3**-.25,ROW=[[-1,0],[1,0],[0,0]],RW=Math.sqrt(1.25);
+const twoStart=()=>{const u=1.6,a=1.3,e=.45,r=a*(1-e),v=Math.sqrt(u*(1+e)/(1-e)/a);return[-r*.6/u,0,r/u,0,0,-v*.6/u,0,v/u]};
+const trojan=()=>{const j=1/1047.35,a=5.2,w=Math.sqrt((1+j)/a**3),g=Math.PI/3+.7;return center([1,j,1e-12],[0,0,a,0,a*Math.cos(g),a*Math.sin(g),0,0,0,w*a,-w*a*Math.sin(g),w*a*Math.cos(g)])};
+const EM=3.0034893e-6,MM=EM*.0123000371,LD=.00256955;
+const moon=()=>{const v=1,u=Math.sqrt((EM+MM)/LD);return center([1,EM,MM],[0,0,1,0,1+LD,0,0,0,0,v,0,v+u])};
+
+const SCENES=[
+  {id:'two',g:0,calm:1,n:'Two bodies',sub:'Solved. One formula, forever',m:[1,.6],s:twoStart(),T:7.362662709440334*16,lap:7.362662709440334,rate:2.2,size:1,nud:9},
+  {id:'three',g:0,n:'Add a third star',sub:'Same gravity, no formula',m:[.65,.75,1.05],s:[.8175,.173,-.9795,.3762,.1935,-.3759,-.119,.0298,-.6845,-.1015,.5626,.0541],T:59,rate:1.25,size:1,nud:4},
+  {id:'pyth',g:0,n:'3, 4, 5',sub:'Three stars let go from a standstill',m:[3,4,5],s:[1,3,-2,-1,1,-1,0,0,0,0,0,0],T:70,rate:1.3,size:3,nud:5},
+  {id:'eight',g:1,n:'Figure eight',sub:'Three stars, one track. Found in 1993',m:[1,1,1],s:eq(.3471168881189230,.5327249453880321),T:6.325913982926194*10,lap:6.325913982926194,rate:1.15,size:1,nud:6},
+  {id:'tri',g:1,n:'The triangle',sub:'Lagrange, 1772. Pretty and doomed',m:[1,1,1],s:ring(TRI,TW),exact:spin(TRI,TW),T:2*Math.PI/TW*6,lap:2*Math.PI/TW,rate:1.2,size:1,nud:4,turn:1,w:TW},
+  {id:'line',g:1,n:'The line',sub:'Euler, 1767. Even worse balance',m:[1,1,1],s:ring(ROW,RW),exact:spin(ROW,RW),T:2*Math.PI/RW*5,lap:2*Math.PI/RW,rate:1,size:1,nud:4,turn:1,w:RW},
+  {id:'fly',g:1,n:'Butterfly',sub:'Found in 2013',m:[1,1,1],s:eq(.3068934204645464,.1255065670152372),T:6.234674838729389*12,lap:6.234674838729389,rate:1,size:1,nud:7},
+  {id:'moth',g:1,n:'Moth',sub:'Found in 2013',m:[1,1,1],s:eq(.4644451728180660,.3960600146528150),T:14.89430517504219*6,lap:14.89430517504219,rate:1.2,size:1,nud:7},
+  {id:'yy',g:1,n:'Yin-yang',sub:'Found in 2013',m:[1,1,1],s:eq(.5139385374604132,.3047359193468348),T:17.32883401862311*5,lap:17.32883401862311,rate:1.2,size:1,nud:7},
+  {id:'dragon',g:1,n:'Dragonfly',sub:'Found in 2013',m:[1,1,1],s:eq(.08058422554105160,.5888360897779450),T:21.27233739461601*4,lap:21.27233739461601,rate:1.2,size:1,nud:7},
+  {id:'gog',g:1,n:'Goggles',sub:'Found in 2013. The fragile one',m:[1,1,1],s:eq(.08330007185048893,.1278892555197885),T:10.46484952592099*8,lap:10.46484952592099,rate:1.1,size:1,nud:4},
+  {id:'yarn',g:1,n:'Yarn',sub:'Found in 2013. One lap takes 9 years',m:[1,1,1],s:eq(.5590642544916891,.3491915648324308),T:55.50242338877835*2,lap:55.50242338877835,rate:1.6,size:1,nud:7},
+  {id:'moon',g:2,calm:1,col:[GOLD,BLUE,'#e6ebf7'],n:'Sun, Earth, Moon',sub:'A calm one, because the Sun runs it',m:[1,EM,MM],s:moon(),T:YEAR*3,rate:.42,size:LD,nud:5,turn:1,w:1,lap:YEAR,names:['Sun','Earth','Moon'],zoomMoon:90,ext:1.3,rad:[17,8,4.5]},
+  {id:'troj',g:2,calm:1,n:'Jupiter’s Trojans',sub:'Real rocks living in Lagrange’s triangle',m:[1,1/1047.35,1e-12],s:trojan(),T:74.47*25,rate:18,size:5.2,nud:10,turn:1,spun:1,w:Math.sqrt((1+1/1047.35)/5.2**3),names:['Sun','Jupiter','Asteroid'],rad:[17,10,5],lap:74.47,ext:1.12,loop:1,corner:1}];
+SCENES.forEach(s=>{s.names=s.names||STARS});
+/* ---------- what's solved, what isn't, and how it's handled, for each scene ----------
+   st: the label under the name. 0 solved, 1 solved for this one start, 2 not solved, 3 not solved but predictable */
+const STATUS=[['Solved','#7de8c8'],['Solved, for this one start','#7de8c8'],['Not solved','#ff8a5c'],['Not solved, but predictable','#ffc65c']];
+const RULE='The rule. At any moment we know exactly how hard each star pulls on the others.',HUNT='Guess a start, run one lap, see how far off it lands, adjust, repeat. This app did the same to sharpen each one.';
+const FOUND='<p class="fine">One of 13 found by Milovan Šuvakov and Veljko Dmitrašinović in 2013. Until then only three kinds of repeating orbit were known.</p>';
+const kin=(extra='')=>({st:1,yes:'This exact start. It comes back to itself every {lap}, so you know its whole future.',no:'What happens if you miss. Some of these shrug off a nudge and some fall apart, and there’s no formula that says which. Slide Nudge and see.',how:HUNT,fine:extra+FOUND});
+const TELL={
+  two:{st:0,yes:'All of it. Two bodies trace the same ovals forever, and one formula hands you any date.',no:'Nothing. Even a mistake behaves. A small miss at the start grows slowly and evenly.',how:'Plug in the date and skip straight to it. Newton had this done in 1687.'},
+  three:{st:2,yes:RULE,no:'Where they end up. No usable formula gives it, and here one mile decides which star gets thrown out for good.',how:'Tiny steps, which you can watch under <b>Steps</b>. When those run out, run lots of versions and count the endings, under <b>Odds</b>.'},
+  pyth:{st:2,yes:RULE,no:'A shortcut. The only way to learn the ending is to go through all ten years of it.',how:'Tiny steps, made even tinier when two stars pass close. The closest pass here is {near}. Get that one wrong and everything after it is wrong.',fine:'<p class="fine">Three stars weighing 3, 4 and 5 Suns, let go from the corners of a 3-4-5 triangle. First worked through in 1913. The lightest gets thrown out and the other two pair up, which is how nearly all trios end.</p>'},
+  eight:{st:1,yes:'This exact start. It comes back to itself every {lap}, so you know its whole future.',no:'A recipe for finding more like it. No formula hands you these.',how:HUNT,fine:'<p class="fine">Cris Moore found it by computer in 1993. Mathematicians proved it was real in 2000. It’s sturdy: nudge a star 1,000 miles and the dance goes on.</p>'},
+  tri:{st:1,yes:'The shape, exactly. Equal sides, the right spin, and it holds. Lagrange worked it out in 1772.',no:'Keeping it there. With equal stars it’s a pencil standing on its point. Move one star a foot and it comes apart about six laps in.',how:'Nudge it and see if the miss grows. Here it does. Make one body far heavier and it doesn’t, which is why Jupiter’s Trojans exist.'},
+  line:{st:1,yes:'The shape, exactly. Three in a row, turning like a baton. Euler’s, from 1767, and the oldest exact three-body answer there is.',no:'Keeping it there. A one-foot nudge wrecks it in under three laps.',how:'Keep correcting. The Webb telescope circles a balance point like this one, in line with the Sun and Earth, and fires small thrusters every few weeks to stay there.'},
+  fly:kin(),moth:kin(),yy:kin(),dragon:kin(),gog:kin(),yarn:kin(),
+  moon:{st:3,yes:'Not exactly. It’s three bodies, so there’s no formula here either. But it’s close enough to print eclipse dates a century ahead.',no:'The far future. Be wrong about where Earth is by 15 meters today, and in 100 million years you’re wrong by 150 million km.',how:'Treat it as two easy problems, Earth around the Sun and the Moon around Earth. Then fix what’s left with small steps. It works because the Sun does nearly all the pulling.',fine:'<p class="fine">The Moon’s distance is drawn 90 times too big so you can see it. The orbits start as flat circles. The 100 million year figure is Jacques Laskar’s.</p>'},
+  troj:{st:3,yes:'The balance points. Lagrange’s triangle says a small body can ride 60 degrees ahead of Jupiter, and thousands of real asteroids do.',no:'Each rock’s exact path forever. They wander around the corner instead of sitting on it.',how:'Small steps, one asteroid at a time. In Turning view Jupiter holds still, so you can watch this one roam and come back.',fine:'<p class="fine">This asteroid is a stand-in, not a particular one.</p>'},
+  own:{st:2,yes:RULE,no:'The ending. Nobody has ever run this one.',how:'Press play, which takes it in tiny steps. Then try <b>Odds</b> to see how sure you can be.',fine:'<p class="fine">Go back to the start and drag a star to move it, or drag its arrow to change its speed. Tap Weight to make one heavier.</p>'}};
+/* starts found by tests/find.c: they stay together a while, one gets thrown out, and the nudge changes which one.
+   weights, start, how long to run, which nudge */
+const LUCKY=[
+  [[.6,.75,.95],[-1.3363,.0496,.2489,.4682,.6475,-.4009,-.4487,-.5809,-.3162,.1413,.5331,.2553],49,4],
+  [[.7,.7,.85],[-.8423,-.5742,.9338,.1356,-.0754,.3612,.2172,.0289,.4913,-.4071,-.5834,.3115],66,3],
+  [[.9,.7,1.1],[.8528,.6407,.1223,.2531,-.7755,-.6853,-.0443,.7252,-.0212,.1305,.0497,-.6764],41,5],
+  [[1.05,.95,1.45],[.9215,-.6659,-1.0785,-.3091,.0393,.6847,.0259,-.0382,.0485,.105,-.0506,-.0412],43,5],
+  [[1.15,1.1,1.05],[.1091,-.7379,.618,.0158,-.7669,.7917,-.2484,.3401,.0913,-.5134,.1764,.1654],37,4],
+  [[1.05,.75,.9],[-.0168,-1.2521,-.3235,1.0809,.2892,.56,.514,0,-.3176,-.3762,-.335,.3135],77,4],
+  [[1.15,1.4,1.45],[.372,-.7578,-.9921,.2175,.6629,.3909,.5046,-.1638,-.3201,.732,-.0912,-.5768],71,5],
+  [[1,1.25,.8],[-.8373,.2869,.2734,.5352,.6194,-1.1949,.0838,.2098,-.1815,-.3065,.1788,.2167],67,5],
+  [[1.35,.75,.95],[.2858,.5827,.8393,-.268,-1.0688,-.6165,-.1492,-.1471,.1087,-.0503,.1261,.2488],35,4],
+  [[.9,1.15,.7],[-1.1976,.0363,.6262,.4466,.511,-.7805,.2099,.0059,-.205,-.0281,.0668,.0385],48,5],
+  [[.9,.85,.65],[.0681,.9992,-.5941,-.881,.6827,-.2314,-.0131,-.3202,-.165,.5472,.234,-.2722],57,4],
+  [[1.1,1.25,1.05],[.0955,.8744,-.7498,-.9512,.7926,.2164,.1069,.4458,.2093,-.0942,-.3612,-.3548],65,5],
+  [[1.05,.6,1.25],[.645,.287,-.7577,.8514,-.1781,-.6497,.3789,.1578,-.1187,-.4361,-.2613,.0768],70,3],
+  [[1.4,1.45,.7],[.0096,1.1673,-.4702,-1.0111,.9549,-.2403,.4821,.0085,-.5732,.0735,.2231,-.1694],57,4],
+  [[1.45,.6,.85],[-.1375,-.5404,-.8599,-.2024,.8416,1.0647,.275,.1765,-.2437,.0458,-.2972,-.3333],34,2],
+  [[.65,.8,1.05],[-1.204,-.0861,.4897,-.5957,.3723,.5072,-.4237,.0904,-.3299,.3072,.5137,-.29],67,5],
+  [[.75,.7,.6],[-.2741,-.8506,-.4378,1.0826,.8534,-.1997,.4385,-.1141,-.474,.0374,.0048,.0989],64,4],
+  [[.8,1.45,.95],[-.1481,-.7577,-.6961,.7908,1.1871,-.5689,.1886,.2641,-.3077,-.3079,.3108,.2475],48,6],
+  [[.8,.85,1.1],[-.4018,.6641,-.2026,-1.4332,.4488,.6245,.4211,.3344,-.5325,.1331,.1052,-.3461],39,6],
+  [[.6,1.05,.85],[1.1318,-.0002,-1.1354,-.4323,.6036,.5342,.3728,.2235,.0647,-.4347,-.343,.3793],38,6],
+  [[.7,.7,1.3],[-.102,1.2575,1.0706,-.1045,-.5216,-.6208,.0949,.0893,.4234,.1243,-.2791,-.115],75,6],
+  [[1.25,1,1.4],[.2481,.9465,.6931,.3888,-.7165,-1.1229,.1242,-.518,.4373,.0635,-.4233,.4172],32,6],
+  [[1,1.25,.6],[-.5725,.7491,.3749,-.741,.1732,.2951,.3127,.3373,-.5026,-.3448,.526,.1562],30,6],
+  [[1,.8,.75],[.1028,.9309,.1577,-1.1523,-.3054,-.0121,.0135,.5563,-.1145,-.6704,.1041,-.0266],31,6],
+  [[.95,.75,.75],[.2759,-.9078,.5106,.4754,-.8601,.6744,-.3649,.3486,.3219,.2586,.1404,-.7002],38,6],
+  [[1.25,.8,.75],[-.4178,.0676,.4056,.8948,.2638,-1.0671,-.1047,.3427,.3587,-.4346,-.2082,-.1076],54,6],
+  [[1.05,.6,.6],[-.7903,.2922,.8495,-1.1989,.5336,.6876,.2554,-.1156,-.2756,-.0051,-.1714,.2073],45,6],
+  [[1.2,.95,.8],[-.9159,-.0652,.7965,.7226,.428,-.7604,-.0207,-.4971,-.1413,.8028,.1989,-.2076],50,6],
+  [[1,1.1,.7],[.5833,.7493,.1585,-.9026,-1.0824,.3479,-.1085,.3346,-.1536,-.0728,.3965,-.3636],43,6],
+  [[.65,.7,1.45],[-.7324,-1.1293,-.7938,.8993,.7115,.0721,.2763,-.1338,.5404,-.1254,-.3847,.1205],64,6],
+  [[.95,.7,.7],[-.9339,-.6191,.2825,.5278,.9849,.3124,.0171,.3056,-.0385,-.4611,.0153,.0463],34,4],
+  [[1.05,.75,1.3],[.8359,.2504,-1.0663,.8216,-.06,-.6762,-.3723,.3423,-.093,-.0677,.3544,-.2374],43,5],
+  [[1.2,1.3,1.2],[.7217,.5908,.1848,-.74,-.9219,.2108,.2888,.0233,-.2674,.417,.0009,-.4751],35,5],
+  [[.85,.7,1.45],[-.3205,-1.0461,1.1029,-.7365,-.3445,.9688,.0014,-.1372,-.3412,.2951,.1639,-.062],62,4],
+  [[.8,1.3,.85],[.4639,.752,-.988,-.0993,1.0745,-.5559,.6108,-.1514,-.3007,.0305,-.115,.0959],66,5],
+  [[1.5,.7,1.05],[-.6972,.288,1.2449,.7562,.1661,-.9156,-.1853,-.2632,-.2297,.3035,.4179,.1736],35,5],
+  [[1.5,1,.75],[.2531,-.7724,-.6821,1.218,.4034,-.0793,.3897,.0055,-.5874,-.1542,.0039,.1947],47,3],
+  [[1.25,.85,.9],[-.3221,-.1375,1.2803,-.3833,-.7619,.553,.1059,.5162,.0545,-.1648,-.1985,-.5614],41,5],
+  [[.6,.8,1.1],[1.1623,.4921,-.7481,.3174,-.0899,-.4993,-.2175,-.0893,.221,-.3178,-.0421,.2798],33,4],
+  [[1,.85,.9],[-.3934,-.8072,1.0981,.7595,-.6,.1796,.1996,.2231,-.1937,-.06,-.0389,-.1912],51,5]];
+
+/* ---------- helpers ---------- */
+const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)],MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t,ease=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+const FONT='-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif';
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,t)=>`rgb(${a.map((v,i)=>Math.round(lerp(v,b[i],t)))})`,rgba=(h,a)=>`rgba(${rgb(h)},${a})`;
+const MINT=[125,232,200],SAND=[255,198,92],EMBER=[255,112,72];
+let DPR=1;
+function prep(c){const w=Math.max(1,c.clientWidth),h=Math.max(1,c.clientHeight);DPR=Math.min(devicePixelRatio||1,2.5);const W=Math.round(w*DPR),H=Math.round(h*DPR);if(c.width!==W||c.height!==H){c.width=W;c.height=H}const x=c.getContext('2d');x.setTransform(DPR,0,0,DPR,0,0);x.clearRect(0,0,w,h);return{x,W:w,H:h}}
+
+/* ---------- one motion, ready to draw ----------
+   A run answers "where is everything at time t". It is either worked out by gravity.js, one lap of that repeated, or an exact formula */
+function makeRun(sc,m,s,T,o={}){
+  if(o.hop){const h=hops(m,s,T,o.hop),r={m,n:m.length,lap:0,wrap:0,T,near:h.near,end:h.end,rows:h.rows,C:2*m.length+1,hop:o.hop};r.N=r.rows.length/r.C;return fromRows(r)}
+  const n=m.length,lap=o.repeat?sc.lap:0,f=o.exact?null:fly(m,s,lap?lap*1.0001:T,o.max),r={m,n,f,lap,exact:o.exact,T:lap||o.exact?T:Math.min(T,f.T),near:f?f.near:Infinity};
+  r.pos=(t,out=[])=>{if(r.exact)return r.exact(t);return at(f,lap?t%lap:t,out)};
+  // corners of the path, closer together where things move fast. One row is time, x y, x y, x y
+  const C=2*n+1;let rows,P2=[];if(r.exact){const N=240;rows=new Float32Array((N+1)*C);for(let i=0;i<=N;i++){const t=sc.lap*i/N,p=r.exact(t);rows[i*C]=t;for(let d=0;d<2*n;d++)rows[i*C+1+d]=p[d]}r.wrap=sc.lap}
+  else{const K=3,end=lap||r.T;rows=new Float32Array((f.k*K+1)*C);let N=0;for(let i=0;i<f.k;i++){const h=f.ts[i+1]-f.ts[i];for(let q=0;q<K;q++){const t=f.ts[i]+h*q/K;if(t>end)break;evalStep(f,i,h*q/K,P2);rows[N*C]=t;for(let d=0;d<2*n;d++)rows[N*C+1+d]=P2[d];N++}}at(f,end,P2);rows[N*C]=end;for(let d=0;d<2*n;d++)rows[N*C+1+d]=P2[d];N++;rows=rows.subarray(0,N*C);r.wrap=lap;r.end=at(f,r.T,[],true)}
+  r.rows=rows;r.C=C;r.N=rows.length/C;if(o.light){r.f=null;fromRows(r)}return r}
+// read positions off the drawn path, in straight lines between its corners. Enough for hops and for the many versions in Odds
+function fromRows(r){r.pos=(t,out=[])=>{const i=Math.min(rowAt(r,t),r.N-2),a=i*r.C,b=a+r.C,h=clamp((t-r.rows[a])/(r.rows[b]-r.rows[a]||1),0,1);for(let d=1;d<r.C;d++)out[d-1]=lerp(r.rows[a+d],r.rows[b+d],h);return out};return r}
+const rowAt=(r,t)=>{let a=0,b=r.N-1;while(a<b){const c=(a+b+1)>>1;r.rows[c*r.C]<=t?a=c:b=c-1}return a};
+
+/* where to point the camera, worked out for the whole run ahead of time so sliding back and forth looks the same */
+function camera(r,sc,base){const N=500,q=[[],[],[]],z=base.r0,p=[];
+  for(let i=0;i<=N;i++){r.pos(r.T*i/N,p);if(r.n<3||sc.g===2){q[0].push(0);q[1].push(0);q[2].push(1);continue}
+    const d=(a,b)=>Math.hypot(p[2*a]-p[2*b],p[2*a+1]-p[2*b+1]),D=[d(1,2),d(0,2),d(0,1)],k=D.indexOf(Math.min(...D)),[a,b]=[0,1,2].filter(v=>v!==k),M=r.m[a]+r.m[b],cx=(p[2*a]*r.m[a]+p[2*b]*r.m[b])/M,cy=(p[2*a+1]*r.m[a]+p[2*b+1]*r.m[b])/M,far=Math.hypot(p[2*k]-cx,p[2*k+1]-cy);
+    const s=ease(2.3,3.8,far/z),x=cx*s,y=cy*s,e=j=>Math.hypot(p[2*j]-x,p[2*j+1]-y);// one was thrown out: follow the two that stayed
+    q[0].push(x);q[1].push(y);q[2].push(Math.max(Math.min(2.6*z,Math.max(e(a),e(b))),lerp(Math.min(e(k),2.6*z),0,s),z*.62)/z)}
+  const w=Math.max(1,Math.round(1.1*sc.rate/r.T*N)),sm=v=>v.map((_,i)=>{let a=0,b=0;for(let j=-2*w;j<=2*w;j++){const g=Math.exp(-j*j/(w*w*1.2)),u=v[clamp(i+j,0,N)];a+=g*u;b+=g}return a/b}),Q=q.map(sm);
+  const g=(v,t)=>{const u=clamp(t/r.T,0,1)*N,i=Math.min(N-1,u|0);return lerp(v[i],v[i+1],u-i)};
+  return t=>({cx:g(Q[0],t),cy:g(Q[1],t),z:g(Q[2],t)})}
+
+/* ---------- the glow and the gravity rings ---------- */
+const FRAG=`#version 300 es
+precision highp float;uniform vec2 r;uniform vec4 b[3];uniform vec3 c[3];uniform vec3 lo,hi;uniform float ln,px;out vec4 o;
+float n(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+void main(){vec2 p=vec2(gl_FragCoord.x,r.y-gl_FragCoord.y);float f=1e-9;vec3 k=mix(hi,lo,smoothstep(0.,1.,p.y/r.y));
+for(int i=0;i<3;i++){float d=length(p-b[i].xy);f+=b[i].z/sqrt(d*d+px*px*16.);float g=b[i].w/(d+b[i].w*.55);k+=c[i]*(g*g*.105+.02*g);}
+float L=log2(f)*2.5,w=fwidth(L),e=abs(fract(L)-.5)/max(w,1e-5);k+=vec3(.62,.72,1.)*(1.-smoothstep(.35,1.25,e))*ln*smoothstep(.5,.12,w);
+o=vec4(k+(n(gl_FragCoord.xy)-.5)/200.,1.);}`;
+function glow(cv){const g=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'low-power'});if(!g)return null;let U=null;
+  const init=()=>{const mk=(t,s)=>{const h=g.createShader(t);g.shaderSource(h,s);g.compileShader(h);if(!g.getShaderParameter(h,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(h));return h},p=g.createProgram();g.attachShader(p,mk(g.VERTEX_SHADER,'#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID<<1&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}'));g.attachShader(p,mk(g.FRAGMENT_SHADER,FRAG));g.linkProgram(p);g.useProgram(p);U=k=>g.getUniformLocation(p,k);const c={};const u=U;U=k=>c[k]??=u(k)};
+  try{init()}catch(e){console.warn(e);return null}
+  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();U=null});cv.addEventListener('webglcontextrestored',()=>{try{init()}catch{}poke()});
+  return(b,col,lo,hi,ln)=>{if(!U)return;const d=Math.min(devicePixelRatio||1,2),W=Math.round(cv.clientWidth*d),H=Math.round(cv.clientHeight*d);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}g.viewport(0,0,W,H);
+    const B=new Float32Array(12),C=new Float32Array(9);for(let i=0;i<3;i++){const q=b[i];if(q){B.set([q[0]*d,q[1]*d,q[2],q[3]*d],i*4);C.set(rgb(col[i]).map(v=>v/255),i*3)}else B.set([-9e5,-9e5,0,1e-3],i*4)}
+    g.uniform2f(U('r'),W,H);g.uniform1f(U('px'),d);g.uniform1f(U('ln'),ln);g.uniform4fv(U('b[0]'),B);g.uniform3fv(U('c[0]'),C);g.uniform3fv(U('lo'),lo.map(v=>v/255));g.uniform3fv(U('hi'),hi.map(v=>v/255));g.drawArrays(g.TRIANGLES,0,3)}}
+
+/* ---------- one pane ---------- */
+const NIGHT=[[23,28,78],[8,10,36]],HOT=[[82,24,52],[30,8,34]];
+const views=[{},{}];
+function tag(x,t,cx,cy,W,H,al='center',color='#fff',L=10,Q=10){x.font=`600 13px ${FONT}`;const w=x.measureText(t).width;let l=al==='center'?cx-w/2:al==='right'?cx-w:cx;l=clamp(l,L,Math.max(L,W-Q-w));x.textAlign='left';x.textBaseline='middle';x.lineWidth=3.5;x.lineJoin='round';x.strokeStyle='rgba(8,8,34,.72)';x.strokeText(t,l,cy);x.fillStyle=color;x.fillText(t,l,cy)}
+function drawPane(i,R,t){const pane=$(i?'#pK':'#pS');if(pane.hidden)return;const{x,W,H}=prep($(i?'#cK':'#cS')),V=views[i],sc=R.sc,solo=i&&TOUR[tour]?.solo,odds=i&&S.vs==='o',run=i&&!solo&&!odds?R.B:R.A,cam=odds?(R.swarm.cam||(()=>({cx:0,cy:0,z:1})))(t):(i&&!solo?R.camB:R.camA)(t);if(W<20||H<20)return;
+  const bx=boxOf(i,W,H),hx=R.base.hx*cam.z,hy=R.base.hy*cam.z,k=Math.min(bx.fit[0]/2/hx,bx.fit[1]/2/hy)*look.z;
+  const om=S.turn&&sc.turn&&!S.own?sc.w:0,Z=sc.zoomMoon||0,X0=(bx.l+bx.r)/2+look.x,Y0=(bx.t+bx.b)/2+look.y;
+  // from the numbers to the screen. In Turning view everything is spun back by the steady rate, so what turns with it stands still
+  const put=(px,py,tt,out)=>{let a=px-(om?0:cam.cx),b=py-(om?0:cam.cy);if(om){const c=Math.cos(om*tt),s=Math.sin(om*tt);[a,b]=[a*c+b*s,b*c-a*s]}out[0]=X0+a*k;out[1]=Y0-b*k;return out};
+  const real=p=>{if(Z){p[4]=p[2]+(p[4]-p[2])*Z;p[5]=p[3]+(p[5]-p[3])*Z}return p};
+  const p=real([...run.pos(Math.min(t,run.T))]),n=run.n,pts=[],col=sc.col||[GOLD,BLUE,PINK],rad=j=>sc.rad?sc.rad[j]:clamp(8.5*Math.cbrt(run.m[j]),4,17);
+  for(let j=0;j<n;j++)pts.push(put(p[2*j],p[2*j+1],t,[]));Object.assign(V,{pts,k,rad,put,cam});
+  const heat=i&&!solo?R.heat(t)*(odds?.6:1):0,bg=[0,1].map(q=>NIGHT[q].map((v,e)=>lerp(v,HOT[q][e],heat*.9))),field=fields[i];
+  const gl=pts.map((q,j)=>[q[0],q[1],run.m[j]*(sc.g===2&&j?1:1),rad(j)*2.1]);
+  if(field)field(odds?[]:gl,col,bg[0],bg[1],S.lines?.13:0);else{const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,mix(bg[1],bg[1],0));g.addColorStop(1,mix(bg[0],bg[0],0));x.fillStyle=g;x.fillRect(0,0,W,H)}
+  x.lineJoin=x.lineCap='round';
+  // Lagrange's corner, for the asteroid to wander around
+  if(sc.corner){const a=Math.PI/3,u=p[2]-p[0],v=p[3]-p[1],c=put(p[0]+u*Math.cos(a)-v*Math.sin(a),p[1]+u*Math.sin(a)+v*Math.cos(a),t,[]);x.strokeStyle='rgba(255,255,255,.3)';x.lineWidth=1.2;x.setLineDash([3,6]);x.beginPath();x.moveTo(...pts[0]);x.lineTo(...pts[1]);x.lineTo(...c);x.closePath();x.stroke();x.setLineDash([])}
+  // paths. The faint line is the longer history, or the whole track when it repeats. The bright tail is the last little while
+  const rows=run.rows,C=run.C,q=[],walk=(j,a,b,fn)=>{const w=run.wrap;let from=w?Math.floor(a/w):0,to=w?Math.floor(b/w):0,first=1;for(let L=from;L<=to;L++){const o=L*(w||0),lo=rowAt(run,Math.max(0,a-o)),hi=rowAt(run,Math.min(w||run.T,b-o));for(let e=lo+1;e<=hi;e++){const tt=rows[e*C]+o;let u=rows[e*C+1+2*j],v=rows[e*C+2+2*j];if(Z&&j===2){const ex=rows[e*C+3],ey=rows[e*C+4];u=ex+(u-ex)*Z;v=ey+(v-ey)*Z}put(u,v,tt,q);fn(q[0],q[1],tt,first);first=0}}};
+  if(odds)return drawOdds(x,W,H,t,put,col);
+  x.globalCompositeOperation='lighter';
+  const tail=Math.min(t,sc.g===2?(sc.loop?sc.lap*.35:YEAR/6):(run.lap||R.sc.lap&&!S.own?Math.min(R.sc.lap*.42,4):3.2)),long=sc.loop?t:sc.g===2?Math.min(t,YEAR):sc.lap&&!S.own?Math.min(t,sc.lap*3):Math.min(t,14);
+  for(let j=0;j<n;j++){
+    const whole=run.wrap&&(!i||solo)&&!om;x.lineWidth=1.4;x.strokeStyle=rgba(col[j],whole?.34:sc.loop?.5:.2);x.beginPath();walk(j,whole?0:t-long,whole?run.wrap-1e-6:t,(a,b,_,f)=>f?x.moveTo(a,b):x.lineTo(a,b));if(whole)x.closePath();x.stroke();
+    if(tail<=0)continue;const B=22;let cur=-1,la=0,lb=0;walk(j,t-tail,t,(a,b,tt,f)=>{const s=Math.min(B-1,Math.floor((tt-t+tail)/tail*B));if(s!==cur){if(cur>=0)x.stroke();if(cur<0){x.globalCompositeOperation='source-over';x.lineCap='butt'}cur=s;const u=(s+1)/B;x.strokeStyle=rgba(col[j],u*u*.95);x.lineWidth=1+u*u*Math.min(4.5,rad(j)*.5);x.beginPath();x.moveTo(f?a:la,f?b:lb)}x.lineTo(a,b);la=a;lb=b});if(cur>=0){x.lineTo(...pts[j]);x.stroke()}x.lineCap='round';x.globalCompositeOperation='lighter'}
+  x.globalCompositeOperation='source-over';
+  // on the twin's side, rings mark where the first version is right now
+  if(i&&S.ring&&!solo){const o=real([...R.A.pos(Math.min(t,R.A.T))]);for(let j=0;j<n;j++){const a=put(o[2*j],o[2*j+1],t,[]),d=Math.hypot(a[0]-pts[j][0],a[1]-pts[j][1]),al=ease(3,16,d);if(al<=0)continue;x.strokeStyle=rgba(col[j],.28*al);x.lineWidth=1.2;x.setLineDash([2,5]);x.beginPath();x.moveTo(...a);x.lineTo(...pts[j]);x.stroke();x.setLineDash([]);x.strokeStyle=rgba(col[j],.85*al);x.lineWidth=1.8;x.beginPath();x.arc(a[0],a[1],rad(j)+1,0,7);x.stroke()}}
+  // Steps: a dot for every hop, and an arrow for the pull on each body right now
+  if(i&&run.hop&&!solo){x.fillStyle='rgba(255,255,255,.8)';for(let j=0;j<n;j++){let lx=1e9,ly=0;for(let q=Math.floor(t/run.hop);q>=0&&q*run.hop>t-tail;q--){const e=real([...run.pos(q*run.hop)]),d=put(e[2*j],e[2*j+1],q*run.hop,[]);if(Math.hypot(d[0]-lx,d[1]-ly)<6)continue;[lx,ly]=d;x.beginPath();x.arc(lx,ly,1.9,0,7);x.fill()}
+      if(Z)continue;let ax=0,ay=0;for(let e=0;e<n;e++)if(e!==j){const u=p[2*e]-p[2*j],v=p[2*e+1]-p[2*j+1],q=Math.hypot(u,v);ax+=run.m[e]*u/q**3;ay+=run.m[e]*v/q**3}const q=Math.hypot(ax,ay),g=put(p[2*j]+ax/q,p[2*j+1]+ay/q,t,[]),th=Math.atan2(g[1]-pts[j][1],g[0]-pts[j][0]),L=rad(j)+(sc.id==='troj'?22:clamp(24*Math.sqrt(q),12,62)),X=pts[j][0]+L*Math.cos(th),Y=pts[j][1]+L*Math.sin(th);
+      x.strokeStyle='#fff';x.lineWidth=2.2;x.beginPath();x.moveTo(...pts[j]);x.lineTo(X,Y);x.moveTo(X-7*Math.cos(th-.55),Y-7*Math.sin(th-.55));x.lineTo(X,Y);x.lineTo(X-7*Math.cos(th+.55),Y-7*Math.sin(th+.55));x.stroke()}}
+  // the bodies
+  const gone=[];for(let j=0;j<n;j++){const[a,b]=pts[j],r=rad(j);if(a<-r||a>W+r||b<-r||b>H+r){gone.push(j);continue}
+    if(!field){const g=x.createRadialGradient(a,b,0,a,b,r*5);g.addColorStop(0,rgba(col[j],.5));g.addColorStop(1,rgba(col[j],0));x.fillStyle=g;x.beginPath();x.arc(a,b,r*5,0,7);x.fill()}
+    const g=x.createRadialGradient(a-r*.25,b-r*.3,0,a,b,r);g.addColorStop(0,'#fff');g.addColorStop(.42,mix(rgb(col[j]),[255,255,255],.45));g.addColorStop(1,col[j]);x.fillStyle=g;x.beginPath();x.arc(a,b,r,0,7);x.fill();
+    if(S.mode==='w'&&S.sel===j&&sc.g!==2){x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=1.6;x.beginPath();x.arc(a,b,r+5,0,7);x.stroke()}}
+  // speed arrows, only while setting up your own
+  if(!i&&editing()){const s=R.s;V.tips=[];for(let j=0;j<n;j++){const e=put(p[2*j]+s[2*n+2*j]*ARROW,p[2*j+1]+s[2*n+2*j+1]*ARROW,0,[]),[a,b]=pts[j];V.tips.push(e);x.strokeStyle=rgba(col[j],.9);x.lineWidth=2;x.beginPath();x.moveTo(a,b);x.lineTo(...e);x.stroke();x.fillStyle='#fff';x.beginPath();x.arc(e[0],e[1],5.5,0,7);x.fill();x.strokeStyle=col[j];x.lineWidth=2.5;x.stroke()}}else V.tips=null;
+  // names, kept off the other bodies
+  if(!playing||sc.g===2)for(let j=0;j<n;j++){if(gone.includes(j))continue;const[a,b]=pts[j];let up=1,o=pts.filter((_,e)=>e!==j).sort((u,v)=>Math.hypot(u[0]-a,u[1]-b)-Math.hypot(v[0]-a,v[1]-b))[0];if(o&&Math.hypot(o[0]-a,o[1]-b)<70&&o[1]<b)up=-1;if(V.tips&&V.tips[j][1]<b-4)up=-1;if(!i&&b-rad(j)-13<$('#subj').offsetTop+$('#subj').offsetHeight+10)up=-1;tag(x,sc.names[j],a,b-up*(rad(j)+13),W,H,'center',col[j])}
+  // anything that has left the picture gets an arrow at the edge
+  gone.forEach(j=>{const[a,b]=pts[j],cx=X0,cy=Y0,dx=a-cx,dy=b-cy,m=16,L=Math.min(((dx>0?W-m:m)-cx)/dx||9e9,((dy>0?H-70:bx.t)-cy)/dy||9e9),ex=cx+dx*L,ey=cy+dy*L,th=Math.atan2(dy,dx);x.save();x.translate(ex,ey);x.rotate(th);x.fillStyle=col[j];x.beginPath();x.moveTo(7,0);x.lineTo(-5,-6);x.lineTo(-5,6);x.closePath();x.fill();x.restore();
+    const c=[p[2*j]-cam.cx,p[2*j+1]-cam.cy],right=ex>W/2,low=dy>0&&ey>H-76;tag(x,`${sc.names[j]}, ${far(Math.hypot(...c))} away`,low?ex:right?ex-14:ex+14,low?ey-20:ey,W,H,low?'center':right?'right':'left',col[j])});
+}
+// Odds: many versions of the same start at once, each as three small dots
+function drawOdds(x,W,H,t,put,col){const L=R.swarm.runs,q=[];x.lineCap='round';x.lineWidth=1.3;
+  for(const{run}of L)for(let j=0;j<run.n;j++){x.globalCompositeOperation='lighter';x.strokeStyle=rgba(col[j],.3);x.beginPath();const a=rowAt(run,Math.max(0,t-1.6)),b=rowAt(run,t);for(let e=a;e<=b;e++){put(run.rows[e*run.C+1+2*j],run.rows[e*run.C+2+2*j],run.rows[e*run.C],q);e===a?x.moveTo(q[0],q[1]):x.lineTo(q[0],q[1])}const p=run.pos(t);put(p[2*j],p[2*j+1],t,q);x.lineTo(q[0],q[1]);x.stroke()}
+  x.globalCompositeOperation='source-over';for(const{run}of L){const p=run.pos(t);for(let j=0;j<run.n;j++){put(p[2*j],p[2*j+1],t,q);x.fillStyle=col[j];x.strokeStyle='rgba(8,8,34,.55)';x.lineWidth=1;x.beginPath();x.arc(q[0],q[1],4.2,0,7);x.fill();x.stroke()}}}
+// the part of a pane that buttons and words leave free. fit is shared, so both panes are drawn at one scale
+function boxOf(i,W,H){const side=innerWidth>=700||innerWidth>innerHeight,both=!$('#pS').hidden&&!$('#pK').hidden,top0=$('#subj').offsetTop+$('#subj').offsetHeight,say=$('#say');
+  const b=i?{l:22,r:W-22,t:both||side?Math.max(say.offsetTop+Math.min(say.offsetHeight,tour<0?90:Math.max(90,H-180)),side?top0:0)+16:say.offsetTop+say.offsetHeight+22,b:H-70}:{l:22,r:W-22,t:top0+26,b:H-(side?70:62)};
+  const w=b.r-b.l,h=Math.max(60,b.b-b.t);boxes[i]=[w,h];const o=both&&boxes[1-i]||[w,h];b.fit=[Math.min(w,o[0]),Math.min(h,o[1])];return b}
+const boxes=[null,null];let fields=[null,null];
+/* ---------- state ---------- */
+const ARROW=.55,US=/^en-(US|LR)|^my/.test(navigator.language||'en-US');
+const DEF={id:'three',t:0,vs:'n',stp:7,nud:4,mode:'t',sel:2,m:null,s:null,own:0,turn:0,lines:1,ring:1,mi:US,split:.5,spd:1,luck:0};
+let S={...DEF},R=null,playing=false;const look={x:0,y:0,z:1};
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const scene=()=>S.id==='own'?OWN:SCENES.find(s=>s.id===S.id)||SCENES[1];
+const OWN={id:'own',g:0,n:'Your own',sub:'Drag the stars, set their speed',names:STARS,rate:1.25,size:1,T:60,nud:4};
+const editing=()=>S.own&&!playing&&S.t===0;
+// how far the pink one is moved, smallest to largest, in Earth-Sun distances
+const STOPS_US=[[1,'1 foot'],[10,'10 feet'],[100,'100 feet'],[1000,'1,000 feet'],[5280,'1 mile'],[52800,'10 miles'],[528000,'100 miles'],[5.28e6,'1,000 miles'],[5.28e7,'10,000 miles'],[5.28e8,'100,000 miles'],[5.28e9,'1 million miles']].map(([f,n])=>[f*FT/AU,n]);
+const STOPS_KM=[[1,'1 meter'],[10,'10 meters'],[100,'100 meters'],[1e3,'1 km'],[1e4,'10 km'],[1e5,'100 km'],[1e6,'1,000 km'],[1e7,'10,000 km'],[1e8,'100,000 km'],[1e9,'1 million km']].map(([f,n])=>[f/AU,n]);
+// how big each hop is, in days. The bottom view can differ by a nudge (n), by taking bigger hops (s), or show many nudges at once (o)
+const DAY=YEAR/365.25,HOPS=[[1/48,'30 minutes'],[1/24,'1 hour'],[.125,'3 hours'],[.25,'6 hours'],[.5,'12 hours'],[1,'1 day'],[2,'2 days'],[5,'5 days'],[10,'10 days']],FAR=[[5,'5 days'],[20,'20 days'],[61,'2 months'],[182,'6 months'],[365,'1 year'],[730,'2 years']];
+const nudges=()=>S.mi?STOPS_US:STOPS_KM,hopping=()=>S.vs==='s',stops=()=>hopping()?S.id==='troj'?FAR:S.id==='moon'?HOPS.slice(1,8):HOPS:nudges(),idx=()=>Math.min(hopping()?S.stp:S.nud,stops().length-1),setIdx=i=>{hopping()?S.stp=i:S.nud=i},nudge=()=>stops()[idx()];
+const STP={troj:3,moon:3},canOdds=()=>R.sc.g===0&&R.m.length>2;
+const short=n=>n.replace(/ feet| foot/,' ft').replace(/ million/,'M').replace(/,000 (mi|km|m)/,'k $1').replace(/ miles?/,' mi').replace(/ meters?/,' m').replace(/ minutes/,' min').replace(/ hours?/,' hr').replace(/ months/,' mo').replace(/ years?/,' yr');
+
+/* ---------- words ---------- */
+const nb=s=>s.replace(/(\d|million|billion) (?=(ft|mi|km|m|yr|feet|foot|miles?|meters?|million|billion|years?|months?|days?|laps?)\b)/g,'$1\u00a0'),Cap=s=>s[0].toUpperCase()+s.slice(1),com=n=>n.toLocaleString('en-US');
+const two=n=>{const p=10**Math.max(0,Math.floor(Math.log10(Math.max(n,1)))-1);return Math.round(n/p)*p};
+function far(au){const m=au*AU,u=S.mi?' miles':' km',v=m/(S.mi?MI:1000);if(v<.2){const f=S.mi?m/FT:m;return com(f<10?Math.max(1,Math.round(f)):two(f))+(S.mi?' feet':' meters')}if(v<9.95)return+v.toFixed(1)+(v.toFixed(1)==='1.0'&&S.mi?' mile':u);if(v<999500)return com(two(v))+u;if(v<9.995e8){const q=v/1e6;return(q<10?+q.toFixed(1):two(q))+' million'+u}return+(v/1e9).toFixed(1)+' billion'+u}
+function ages(t){const y=t/YEAR;if(y<1/12){const d=Math.max(1,Math.round(y*365.25));return d+(d===1?' day':' days')}if(y<.96){const m=Math.max(1,Math.round(y*12));return m+(m===1?' month':' months')}const q=y<10?+y.toFixed(1):Math.round(y);return com(q)+(q===1?' year':' years')}
+const yr=t=>{const y=t/YEAR;return(y<.05?'0':y<10?y.toFixed(1):com(Math.round(y)))+' yr'};
+const laps=()=>R.sc.lap&&!S.own&&R.sc.g===1,when=t=>laps()?'lap '+(Math.floor(t/R.sc.lap)+1):R.sc.id==='moon'?ages(t)+' in':'year '+(t/YEAR<10?(t/YEAR).toFixed(1):Math.round(t/YEAR));
+const who=()=>R.sc.names[R.m.length-1],low=s=>STARS.includes(s)?s.toLowerCase():s==='Moon'||s==='Asteroid'?'the '+s.replace('Asteroid','asteroid'):s;
+
+const adj=n=>n.replace(/ (feet|foot)$/,'-foot').replace(/ (mile|meter|minute|hour|day|month|year)s?$/,'-$1').replace(/ km$/,'-km');
+
+/* ---------- work out both futures ---------- */
+const gapAt=(A,B,t,p=[],q=[])=>{p=A.pos(Math.min(t,A.T),p);q=B.pos(Math.min(t,B.T),q);let g=0;for(let j=0;j<A.n;j++)g=Math.max(g,Math.hypot(p[2*j]-q[2*j],p[2*j+1]-q[2*j+1]));return g};
+const LIMIT=.1;
+function twin(i,quick){if(hopping())return makeRun(R.sc,R.m,R.s,R.T,{hop:stops()[i][0]*DAY});const s=[...R.s];s[2*(R.m.length-1)]+=stops()[i][0]*(R.sc.g===2?1:1);return makeRun(R.sc,R.m,s,R.T,{max:quick?6000:60000})}
+function splitTime(B){const N=1200;for(let i=1;i<=N;i++){const t=R.T*i/N;if(gapAt(R.A,B,t)>LIMIT*R.sc.size)return t}return null}
+function build(quick){const sc=scene(),m=S.own?S.m:sc.m,s=S.own?center(m,S.s):sc.s,rep=!S.own&&(sc.exact||sc.g===1);
+  let T=quick?Math.min(sc.T,14):sc.T;R={sc,m,s,T,holds:{n:{},s:{}},hold:null,quick};
+  R.A=makeRun(sc,m,s,T,{exact:!S.own&&sc.exact,repeat:rep&&!sc.exact,max:quick?6000:60000});if(!rep)R.T=T=R.A.T;
+  let hx=0,hy=0,r0=0;if(rep||sc.g===2||m.length<3){for(let i=0;i<R.A.N;i++)for(let j=0;j<m.length;j++){hx=Math.max(hx,Math.abs(R.A.rows[i*R.A.C+1+2*j]));hy=Math.max(hy,Math.abs(R.A.rows[i*R.A.C+2+2*j]))}const e=sc.ext||1.06;hx*=e;hy*=e;r0=Math.max(hx,hy)}
+  else{for(let j=0;j<m.length;j++)r0=Math.max(r0,Math.hypot(s[2*j],s[2*j+1]));hx=hy=r0}
+  R.base={hx,hy,r0};R.camA=rep?()=>({cx:0,cy:0,z:1}):camera(R.A,sc,R.base);if(rep)R.camA=()=>({cx:0,cy:0,z:1});
+  second();dirty()}
+function second(){R.hold=R.holds[hopping()?'s':'n'];if(!R.swarm||R.swarm.key!==nudges()[Math.min(S.nud,nudges().length-1)][0])R.swarm={key:nudges()[Math.min(S.nud,nudges().length-1)][0],runs:[]};const i=idx(),sc=R.sc;R.B=twin(i,R.quick);const c=camera(R.B,sc,R.base);
+  // how far apart the two versions are, and whether the twin still follows the pattern
+  const N=700,G=new Float32Array(N+1),p=[],q=[];for(let k=0;k<=N;k++)G[k]=gapAt(R.A,R.B,R.T*k/N,p,q)/sc.size;R.G=G;R.N=N;const W=R.W=G.slice();for(let k=1;k<=N;k++)W[k]=Math.max(W[k],W[k-1]);
+  R.broke=null;const rep=!S.own&&(sc.exact||sc.g===1);if(rep){const A=R.A,st=Math.max(1,Math.ceil(A.N/900)),M=500,seg=(a,b,j)=>{const w=A.rows,i=a*A.C+1+2*j,k=b*A.C+1+2*j,x=q[2*j]-w[i],y=q[2*j+1]-w[i+1],u=w[k]-w[i],v=w[k+1]-w[i+1],h=clamp((x*u+y*v)/(u*u+v*v||1),0,1);return Math.hypot(x-u*h,y-v*h)};for(let k=0;k<=M&&R.broke===null;k++){R.B.pos(R.T*k/M,q);for(let j=0;j<3;j++){let b=9;for(let e=0;e<A.N-1;e+=st)b=Math.min(b,seg(e,Math.min(e+st,A.N-1),j));if(b>.14){R.broke=R.T*k/M;break}}}}
+  R.camB=rep?t=>{const u=c(t),w=R.broke===null?0:ease(R.broke-.4,R.broke+3,t);return{cx:u.cx*w,cy:u.cy*w,z:lerp(1,Math.max(1,u.z),w)}}:c;
+  R.ts=R.hold[i]=splitTime(R.B);R.lost=[R.A,R.B].map(r=>rep&&r===R.A||m2()?null:thrown(r));
+  const calm=sc.calm||rep;R.heat=t=>{const g=gapNow(t);return rep?(R.broke===null?0:ease(R.broke-1.5,R.broke+1.5,t)):calm?0:ease(-1.6,-.35,Math.log10(g+1e-9))};trackKey='';dirty()}
+const m2=()=>R.m.length<3||R.sc.g===2;
+const gapNow=t=>{const u=clamp(t/R.T,0,1)*R.N,i=Math.min(R.N-1,u|0);return lerp(R.G[i],R.G[i+1],u-i)};
+// did one get thrown out for good? It has to be far off, moving away, and too fast to fall back
+function thrown(r){const e=r.end;if(!e)return null;const d=(a,b)=>Math.hypot(e[2*a]-e[2*b],e[2*a+1]-e[2*b+1]),D=[d(1,2),d(0,2),d(0,1)],k=D.indexOf(Math.min(...D)),[a,b]=[0,1,2].filter(v=>v!==k),M=r.m[a]+r.m[b],rel=c=>e[c+2*k]-(e[c+2*a]*r.m[a]+e[c+2*b]*r.m[b])/M,x=rel(0),y=rel(1),u=rel(6),v=rel(7),q=Math.hypot(x,y);
+  if(q<2.2*R.base.r0||x*u+y*v<=0||(u*u+v*v)/2<(M+r.m[k])/q)return null;let t=r.T;const p=[];while(t>0){r.pos(t,p);const c=[0,1].map(o=>(p[2*a+o]*r.m[a]+p[2*b+o]*r.m[b])/M);if(Math.hypot(p[2*k]-c[0],p[2*k+1]-c[1])<2*R.base.r0)break;t-=r.T/500}return{k,t}}
+// the other nudges, a few at a time when nothing else is going on
+let idle=0;function fill(){clearTimeout(idle);idle=setTimeout(()=>{if(!R||R.quick||busy)return fill();if((S.vs==='o'||TOUR[tour]?.warm)&&canOdds()&&R.swarm.runs.length<MANY){one();need=true;return fill()}const n=stops().length,o=[hopping()?Math.min(1,idx()):Math.max(0,idx()-3),...Array.from({length:n},(_,i)=>i)].find(i=>!(i in R.hold));if(o===undefined)return;const r=R;const t=splitTime(twin(o));if(r===R){R.hold[o]=t;trackKey='';need=true;if(sheet==='nud')holds()}fill()},S.vs==='o'&&R.swarm.runs.length<MANY?12:playing?220:40)}
+// Odds: one more version, moved a random amount in a random direction. The same versions every time, so a run can be repeated
+const MANY=24;function one(){const w=R.swarm,k=w.runs.length,h=v=>{v=Math.sin(v*127.1+k*311.7)*43758.5453;return v-Math.floor(v)},a=h(1)*2*Math.PI,r=Math.sqrt(h(2))*w.key,s=[...R.s],c=2*(R.m.length-1);s[c]+=r*Math.cos(a);s[c+1]+=r*Math.sin(a);const run=makeRun(R.sc,R.m,s,R.T,{light:1,max:30000});w.runs.push({run,out:thrown(run)});if(w.runs.length<MANY)return;
+  // pull back just enough to keep most of them in view
+  const M=140,p=[],z=[];for(let i=0;i<=M;i++){const d=[];for(const{run}of w.runs){run.pos(R.T*i/M,p);for(let j=0;j<run.n;j++)d.push(Math.hypot(p[2*j],p[2*j+1]))}d.sort((a,b)=>a-b);z.push(clamp(d[Math.floor(d.length*.78)]/R.base.r0*1.08,1,4.5))}
+  const q=z.map((_,i)=>{let a=0,b=0;for(let j=-6;j<=6;j++){const g=Math.exp(-j*j/12);a+=g*z[clamp(i+j,0,M)];b+=g}return a/b});w.cam=t=>{const u=clamp(t/R.T,0,1)*M,i=Math.min(M-1,u|0);return{cx:0,cy:0,z:lerp(q[i],q[i+1],u-i)}}}
+let busy=0;
+
+/* ---------- what the words on screen say ---------- */
+const sideways=()=>innerWidth>=700||innerWidth>innerHeight;
+function words(){const[up,down]=sideways()?['On the left','On the right']:['Up there','Down here'],T=TOUR[tour],t=S.t,n=nudge()[1],g=gapNow(t),sc=R.sc,w=who(),lw=low(w),ts=R.ts,rep=!S.own&&(sc.exact||sc.g===1);
+  if(T)return[T.h,typeof T.p==='function'?T.p({g:far(g*sc.size),out:g>LIMIT}):T.p];
+  if(S.vs==='o')return manyWords(t,n,lw,g);if(hopping()&&!(t===0&&editing()))return hopWords(t,n,g,rep);
+  if(t===0)return editing()?['Set it up','Drag a star to move it. Drag its arrow to change its speed.']:['Same start, one tiny change',`${down}, ${lw} starts ${n} out of place. Nothing else is different.`];
+  const grew=`The ${adj(n)} gap is now ${far(g*sc.size)}`;
+  if(R.lost[0]&&R.lost[1]&&t>=Math.max(R.lost[0].t,R.lost[1].t)&&g>LIMIT){const[a,b]=R.lost;return a.k!==b.k?['Same start, different ending',`${up}, ${low(sc.names[a.k])} gets thrown out. ${down}, it’s ${low(sc.names[b.k])}. All from ${n==='1 mile'?'one mile':n}.`]:['Same loser, different exit',`${Cap(low(sc.names[a.k]))} gets thrown out of both, at a different time or in a different direction.`]}
+  if(sc.id==='moon'&&g>8)return['You lost the Moon',`Moving it ${n} was enough to pull it off Earth.`];
+  if(rep&&R.broke!==null&&t>=R.broke)return['The pattern broke',`It lasted ${(R.broke/sc.lap).toFixed(1)} laps. The perfect start ${sideways()?'on the left':'up top'} goes around forever.`];
+  if(ts===null||t<ts)return g<.015?['Still twins',grew+'. You can’t see it.']:['Starting to slip',grew+'.'];
+  if(sc.calm||rep)return['Out of step, same dance',sc.g===2?grew+', but nothing goes wild.':`The ${adj(n)} nudge adds up, but the pattern holds.`];
+  const i=Math.max(0,idx()-3),h=R.hold[i],b=stops()[i][1];let p=`They split in ${when(ts)}.`;if(i<idx()&&i in R.hold)p+=h===null?` Get ${lw} within ${b} and they’d match to the end of this run.`:h/ts>4?` Get ${lw} within ${b} and they’d match far longer.`:h>ts?` Getting ${lw} within ${b} would buy only ${ages(h-ts).replace(' ',' more ')}.`:'';
+  return['Two different futures',p]}
+function hopWords(t,n,g,rep){const sc=R.sc,ts=R.ts,A=adj(n),off=`${A} hops, off by ${far(g*sc.size)} so far.`,[a,b]=R.lost;
+  if(t===0)return['Same start, bigger steps',`Down here, time moves in ${A} hops. The other view uses tiny ones, and tinier still when stars get close.`.replace('Down here',sideways()?'On the right':'Down here')];
+  if(rep&&R.broke!==null&&t>=R.broke)return['The pattern broke',`The start was perfect. The ${A} hops weren’t.`];
+  if(ts===null||t<ts)return g<.015?['Keeping up',off]:['Starting to miss',off];
+  if(sc.calm||rep)return['Out of step','Every hop misses by a little, and it adds up.'];
+  if(b&&t>=b.t&&(!a||a.k!==b.k))return['A wrong ending',`${A} hops threw out ${low(sc.names[b.k])}. Careful steps say ${a?low(sc.names[a.k]):'nobody leaves in this run'}.`];
+  const i=Math.min(1,idx()),h=R.hold[i];return['The wrong answer',`${A} hops went wrong after ${ages(ts)}.`+(i<idx()&&h?` ${Cap(adj(stops()[i][1]))} hops last ${ages(h)}. Close passes happen too fast for either.`:' Close passes happen too fast for them.')]}
+function tally(t){const c=R.m.map(()=>0);let k=0;for(const{out}of R.swarm.runs)if(out&&t>=out.t){c[out.k]++;k++}return{k,left:R.swarm.runs.length-k,say:c.map((v,j)=>v?`${low(R.sc.names[j])} ${v}`:'').filter(Boolean).join(', ')}}
+function manyWords(t,n,lw,g){const N=R.swarm.runs.length;if(N<MANY)return[`Working out version ${N+1} of ${MANY}`,`In each one, ${lw} starts up to ${n} off, in a random direction.`];
+  if(t===0)return[`${MANY} versions at once`,`In each one, ${lw} starts up to ${n} off, in a random direction.`];const c=tally(t);
+  if(c.k)return['Count the endings',`Thrown out so far: ${c.say}. Still together: ${c.left}.`];
+  return g>LIMIT?['Now nobody can say',`${MANY} versions, ${MANY} different places. There’s no telling which you’d get.`]:['One blur, for now',`${MANY} versions, each off by up to ${n}. They still agree.`]}
+
+/* ---------- the walkthrough ----------
+   Each stop sets up the real thing and lets it run while the words explain it. solo fills the screen with one version */
+const ASK=[['Solved','#7de8c8'],['Not solved','#ff8a5c'],['Why it can’t be','#ff8a5c'],['What we do, 1 of 3','#cfe3ff'],['Why that runs out','#ff8a5c'],['What we do, 2 of 3','#cfe3ff'],['What we do, 3 of 3','#cfe3ff'],['Good enough','#ffc65c']];
+const TOUR=[
+  {id:'two',solo:1,h:'Two bodies',p:'One formula gives you any date, past or future. Newton had this done in 1687.'},
+  {id:'three',solo:1,h:'Add one star',p:'Same gravity, but the formula is gone. You can’t skip ahead to the ending. You have to go through it.'},
+  {id:'three',solo:1,keep:1,h:'Not enough rules',p:'Three bodies take 18 numbers to describe. Physics gives you 10 rules to pin them down. By 1890 it was proven there are no more of that kind to find.'},
+  {id:'three',vs:'s',stp:7,spd:.25,h:'Take small steps',p:()=>`Work out the pulls (arrows), move a bit, repeat. The ${sideways()?'left':'top'} view takes tiny steps. This one hops 5 days at a time. Oops.`},
+  {id:'three',nud:4,t:19,h:'Errors multiply',p:o=>`Tiny steps in both now. Pink just starts ${nudge()[1]} off in this one. The miss is ${o.g}${o.out?', and they’ve parted ways':' and growing'}.`},
+  {id:'eight',solo:1,h:'Hunt for perfect starts',p:'Start exactly like this and it repeats forever, so its whole future is known. Computers have found thousands of these.'},
+  {id:'three',vs:'o',nud:4,t:12,h:'Play the odds',p:()=>{const c=tally(S.t),N=R.swarm.runs.length;return N<MANY?`Working out version ${N+1} of ${MANY}, each with pink up to ${nudge()[1]} off.`:c.k?`Nobody can say which one you’d get, but you can count. Thrown out so far: ${c.say}. Still together: ${c.left}.`:`${MANY} versions, each with pink up to ${nudge()[1]} off. Nobody can say which one you’d get.`}},
+  {id:'moon',solo:1,turn:1,h:'Why spaceflight still works',p:'The Sun does nearly all the pulling, so small steps hold up for millions of years. By 100 million, even Earth’s spot in its orbit is a guess.'}];
+let tour=-1,before=null;
+function go(i){if(tour<0)before={spd:S.spd,split:S.split};if(i>=TOUR.length||i<0)return leave(i>0);const o=TOUR[i],same=o.keep&&tour===i-1;tour=i;S.seen=1;S.spd=o.spd||1;S.split=o.solo?0:sideways()?.5:.44;boxes[0]=boxes[1]=null;
+  if(!same){choose(o.id,false,true);S.vs=o.vs||'n';if(o.stp!=null)S.stp=o.stp;if(o.nud!=null)S.nud=Math.min(o.nud,nudges().length-1);S.turn=o.turn||0;second();S.t=o.t||0}sync();if(!still&&!playing)play()}
+function leave(done){if(tour<0)return;tour=-1;Object.assign(S,before);if(!S.split)S.split=DEF.split;boxes[0]=boxes[1]=null;if(done)choose('three',false);else sync()}
+
+/* ---------- the slider ---------- */
+const WR=[.1,10],toP=()=>S.mode==='t'?S.t/R.T:S.mode==='n'?idx()/(stops().length-1):Math.log(R.m[S.sel]/WR[0])/Math.log(WR[1]/WR[0]);
+let trackKey='',need=true;const poke=()=>{need=true},dirty=()=>{trackKey='';need=true;fill()};
+const shade=t=>{const g=R.W[Math.round(clamp(t/R.T,0,1)*R.N)],sc=R.sc,rep=!S.own&&(sc.exact||sc.g===1),u=ease(-2,-.6,Math.log10(g+1e-9)),broke=rep?(R.broke===null?0:ease(R.broke-.6,R.broke+.6,t)):sc.calm?0:u;return MINT.map((v,i)=>lerp(lerp(v,SAND[i],u),EMBER[i],broke))};
+function drawTrack(){const sc=$('#scrub'),r=sc.clientWidth,p=clamp(toP(),0,1);$('#thumb').style.left=p*r+'px';sc.setAttribute('aria-valuenow',Math.round(p*100));sc.setAttribute('aria-label',{t:'Time',n:'How far it is moved',w:'Weight'}[S.mode]);sc.setAttribute('aria-valuetext',S.mode==='t'?when(S.t):S.mode==='n'?nudge()[1]:R.m[S.sel]+' Suns');
+  const key=[r,S.mode,tour,S.vs,S.mi,S.sel,Object.keys(R.hold).length].join();if(key===trackKey)return;trackKey=key;const{x,W,H}=prep($('#track')),marks=$('#marks');marks.innerHTML='';x.save();x.beginPath();x.roundRect(0,0,W,H,6);x.clip();
+  const put=(t,c)=>{const s=document.createElement('span');s.textContent=nb(t);marks.append(s);const w=s.offsetWidth;s.style.left=clamp(c-w/2,0,W-w)+'px';return[clamp(c-w/2,0,W-w),w]};
+  if(TOUR[tour]?.solo){x.fillStyle='rgba(207,227,255,.34)';x.fillRect(0,0,W,H);put('Slide to move through time',W/2)}
+  else if(S.mode==='t'){const g=x.createLinearGradient(0,0,W,0);for(let i=0;i<=90;i++)g.addColorStop(i/90,`rgb(${shade(R.T*i/90).map(Math.round)})`);x.fillStyle=g;x.fillRect(0,0,W,H);
+    const rep=!S.own&&(R.sc.exact||R.sc.g===1),b=rep&&R.broke!==null?R.broke:R.ts;put(b===null?`${hopping()?'Good for':'No split in'} ${rep?Math.round(R.T/R.sc.lap)+' laps':ages(R.T)}`:rep&&R.broke!==null?`Breaks in lap ${Math.floor(b/R.sc.lap)+1}`:hopping()&&!R.sc.calm&&!rep?`Wrong after ${ages(b)}`:`${R.sc.calm||rep?'Out of step':'Split'} ${when(b)}`,b===null?W/2:b/R.T*W)}
+  else if(S.mode==='n'){const n=stops().length;x.fillStyle=`rgba(${EMBER},.75)`;x.fillRect(0,0,W,H);x.fillStyle=`rgb(${MINT})`;x.beginPath();x.moveTo(0,H);let last=1;for(let i=0;i<n;i++){const h=i in R.hold?(R.hold[i]===null?1:R.hold[i]/R.T):last;last=h;x.lineTo(i/(n-1)*W,H-h*H)}x.lineTo(W,H);x.closePath();x.fill();put(short(stops()[0][1]),0);put('Green: how long they match',W/2);put(short(stops()[n-1][1]),W)}
+  else{const g=x.createLinearGradient(0,0,W,0),c=(R.sc.col||[GOLD,BLUE,PINK])[S.sel];g.addColorStop(0,rgba(c,.22));g.addColorStop(1,c);x.fillStyle=g;x.fillRect(0,0,W,H);put('0.1',0);put('1 Sun',W/2);put('10',W)}
+  x.restore()}
+function slide(p){if(S.mode==='t'){S.t=p>.997?R.T:p<.004?0:p*R.T;poke()}
+  else if(S.mode==='n'){const n=Math.round(p*(stops().length-1));if(n!==idx()){setIdx(n);later(second)}}
+  else{let v=WR[0]*(WR[1]/WR[0])**p;v=Math.abs(v-1)<.06?1:+v.toPrecision(2);if(v!==R.m[S.sel]){own();S.m[S.sel]=v;later(()=>build(true))}}
+  save()}
+let lt=null;function later(fn){lt=fn;need=true}
+// change a famous one and it becomes yours
+function own(){leave();if(S.own)return;const n=scene();S.m=[...R.m];S.s=[...R.s];S.own=1;OWN.rate=n.rate;OWN.T=Math.min(Math.max(n.T,40),75);OWN.size=n.size;S.id='own';S.turn=0;sync()}
+
+/* ---------- controls ---------- */
+const BIG='<svg width="20" height="20" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>',SMALL='<svg width="20" height="20" viewBox="0 0 24 24"><path d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/></svg>',PLAY='<svg width="24" height="24" viewBox="0 0 24 24"><path d="M8 5.2v13.6L19 12z"/></svg>',STOP='<svg width="24" height="24" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
+const canWeigh=()=>R.sc.g!==2;
+function sync(){if(S.mode==='w'&&!canWeigh())S.mode='t';if(S.sel>=R.m.length)S.sel=R.m.length-1;
+  $('#tiles').innerHTML=['t','n',...(canWeigh()?['w']:[]),'x'].map(m=>`<button class="tile" data-m="${m}"${m==='x'?'':` aria-pressed="${S.mode===m}"`}><b><i></i></b><span></span></button>`).join('');
+  $$('.tile').forEach(b=>b.onclick=()=>{const m=b.dataset.m;leave();if(m==='x'){const u=R.broke??R.ts;if(u===null)return toast('These two match for the whole run');stop();glide(Math.max(0,u-R.sc.rate*2.5),true);S.mode='t';return sync()}if(S.mode===m){if(m==='n')return open('nud');if(m==='w'){S.sel=(S.sel+1)%R.m.length;return sync()}return open('time')}if(m!=='t')stop();S.mode=m;sync()});
+  const sc=scene(),[sa,sb]=STATUS[TELL[sc.id].st];$('#subj span').textContent=sc.n;$('#subj em').textContent=sa;$('#subj i').style.background=sb;
+  if(S.vs==='o'&&!canOdds())S.vs='n';const T=TOUR[tour];$('#vseg').hidden=!!T;$('#vseg [data-v=o]').hidden=!canOdds();$$('#vseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.vs));$('#tour').hidden=!T;$('#tiles').hidden=!!T;$('#ask').hidden=!T;if(T){$('#ask').textContent=ASK[tour][0];$('#ask').style.color=ASK[tour][1];$('#prev').textContent=tour?'Back':'Skip';$('#next').textContent=tour===TOUR.length-1?'Done':'Next';$('#dots').innerHTML=TOUR.map((_,i)=>`<i${i===tour?' class="on"':''}></i>`).join('');$('#dots').setAttribute('aria-label',`${tour+1} of ${TOUR.length}`)}$('#sseg').hidden=!sc.turn||!!S.own;$$('#sseg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r===S.turn));$('#spd').textContent=S.spd===.5?'½×':S.spd===.25?'¼×':S.spd+'×';
+  const v=innerWidth>=700||innerWidth>innerHeight,sp=S.split;$('#pS').style.flex=`${sp} 1 0`;$('#pK').style.flex=`${1-sp} 1 0`;$('#pS').hidden=sp<=0;$('#pK').hidden=sp>=1;const g=$('#grip');g.hidden=sp<=0||sp>=1;g.style.top=v?0:sp*100+'%';g.style.left=v?sp*100+'%':0;
+  document.body.classList.toggle('konly',sp<=0);$('#subj').style.left=v&&sp>0&&sp<1?sp*50+'%':'50%';
+  $$('[data-full]').forEach(b=>{const on=S.split===(b.dataset.full==='1'?0:1);b.innerHTML=on?SMALL:BIG;b.setAttribute('aria-label',on?'Show both views':b.dataset.full==='1'?'Fill the screen with the nudged version':'Fill the screen with the first version')});try{if(location.hash.slice(1)!==S.id)history.replaceState(null,'','#'+S.id)}catch{}trackKey='';poke();save()}
+function live(){const t=$$('.tile'),set=(m,a,b)=>{const e=t.find(q=>q.dataset.m===m);if(!e)return;const B=e.querySelector('i'),E=e.lastChild;if(B.textContent!==a)B.textContent=a;if(E.textContent!==b)E.textContent=b};
+  const L=laps(),w=who();set('t',nb(yr(S.t)),L?`Lap ${Math.min(Math.floor(S.t/R.sc.lap)+1,Math.round(R.T/R.sc.lap))} of ${Math.round(R.T/R.sc.lap)}`:'Time');set('n',nb(short(nudge()[1])),hopping()?'Each hop':'Nudge');set('w',+R.m[S.sel].toPrecision(2)+(R.m[S.sel]===1?' Sun':' Suns'),'Weight');{const e=t.find(q=>q.dataset.m==='w');if(e)e.firstChild.style.color=(R.sc.col||[GOLD,BLUE,PINK])[S.sel]};
+  const u=R.broke??R.ts,rep=!S.own&&(R.sc.exact||R.sc.g===1);set('x',u===null?'None':nb(yr(u)),u===null?'No split':R.broke!==null?'It breaks':R.sc.calm||rep?'Out of step':hopping()?'Wrong at':'They split');
+  const T=$('#tiles'),key=innerWidth+S.mode+t.map(e=>e.textContent.length).join();if(T.dataset.key!==key){T.dataset.key=key;T.classList.remove('tight');T.classList.toggle('tight',T.scrollWidth>T.clientWidth+1)}
+  const[a,b]=words().map(nb),h=$('#say h1'),q=$('#say p');if(h.textContent!==a)h.textContent=a;if(q.textContent!==b)q.textContent=b}
+let last=0,gl=null;const glide=(to,go)=>{gl={a:S.t,b:to,q:0,go}};
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(lt){const f=lt;lt=null;f();sync()}
+  if(gl){gl.q+=dt/.7;const q=still?1:Math.min(1,gl.q),e=1-(1-q)**3;S.t=lerp(gl.a,gl.b,e);if(q>=1){const g=gl;gl=null;if(g.go)play()}need=true}
+  if(playing){S.t+=dt*R.sc.rate*S.spd;if(S.t>=R.T){S.t=R.T;stop()}need=true}
+  if(need){need=false;live();drawPane(0,R,S.t);drawPane(1,R,S.t);if(boxes[0]&&boxes[1]&&boxes.key!==boxes.join()){boxes.key=boxes.join();need=true}drawTrack()}
+  requestAnimationFrame(frame)}
+function stop(){gl=null;if(playing){playing=false;$('#play').innerHTML=PLAY;$('#play').setAttribute('aria-label','Play');save();poke()}}
+function play(){if(playing)return stop();if(R.quick)build();if(S.t>=R.T-1e-6)S.t=0;if(S.mode!=='t'){S.mode='t';sync()}playing=true;$('#play').innerHTML=STOP;$('#play').setAttribute('aria-label','Pause');poke()}
+function choose(id,go=true,touring){if(!touring)leave();stop();const sc=SCENES.find(s=>s.id===id);if(id!=='own'){S.own=0;S.id=id;S.nud=Math.min(sc.nud,nudges().length-1);S.turn=sc.spun?1:0}S.vs='n';S.stp=STP[id]??7;S.t=0;S.mode='t';S.sel=2;look.x=look.y=0;look.z=1;build();sync();if(go&&!still)play()}
+function lucky(){leave();S.vs='n';S.stp=7;const L=LUCKY[S.luck++%LUCKY.length];stop();S.own=1;S.id='own';S.m=[...L[0]];S.s=[...L[1]];OWN.T=L[2];OWN.rate=1.25;OWN.size=1;S.nud=Math.min(L[3],nudges().length-1);S.t=0;S.mode='t';look.x=look.y=0;look.z=1;build();sync();if(!still)play()}
+function mine(){leave();S.vs='n';S.stp=7;stop();if(!S.own){S.m=[1,1,1];S.s=[-.9,.5,.95,.35,-.05,-.85,.25,.45,-.4,.35,.15,-.8];OWN.T=60;OWN.rate=1.25;OWN.size=1;S.own=1;S.id='own';S.nud=4}S.turn=0;S.t=0;S.mode='t';look.x=look.y=0;look.z=1;build();sync()}
+
+/* ---------- sheets ---------- */
+let sheet=null,from=null;const icons={};
+const line=(a,t,s='',v='',cur)=>`<button class="line" ${a}${cur?' aria-current="true"':''}><span class="tx">${t}${s?`<small>${s}</small>`:''}</span>${v?`<span class="v">${v}</span>`:''}</button>`,row=(a,b)=>`<div class="line"><span class="tx">${a}</span><span class="v">${b}</span></div>`;
+function icon(sc){const c=document.createElement('canvas');c.width=c.height=132;const x=c.getContext('2d'),T=sc.id==='moon'?YEAR:sc.id==='troj'?sc.lap*13:sc.lap||26,r=makeRun(sc,sc.m,sc.s,T,{exact:sc.exact,repeat:sc.g===1&&!sc.exact}),Z=sc.zoomMoon||0,w=sc.id==='troj'?sc.w:0;let e=0;const g=(i,j)=>{const o=i*r.C+1;let u=r.rows[o+2*j],v=r.rows[o+2*j+1];if(Z&&j===2){u=r.rows[o+2]+(u-r.rows[o+2])*Z;v=r.rows[o+3]+(v-r.rows[o+3])*Z}if(w){const q=w*r.rows[i*r.C],c=Math.cos(q),s=Math.sin(q);return[u*c+v*s,v*c-u*s]}return[u,v]};
+  for(let i=0;i<r.N;i++)for(let j=0;j<r.n;j++)e=Math.max(e,...g(i,j).map(Math.abs));x.translate(66,66);x.lineWidth=3.4;x.lineJoin='round';x.globalCompositeOperation='lighter';const col=sc.col||[GOLD,BLUE,PINK];for(let j=0;j<r.n;j++){x.strokeStyle=rgba(col[j],.85);x.beginPath();for(let i=0;i<r.N;i++){const[u,v]=g(i,j);x.lineTo(u/e*58,-v/e*58)}x.stroke()}
+  if(sc.g===2||sc.id==='tri'||sc.id==='line'){x.globalCompositeOperation='source-over';for(let j=0;j<r.n;j++){const[u,v]=g(0,j);x.fillStyle=col[j];x.beginPath();x.arc(u/e*58,-v/e*58,sc.g===2?[11,7,5][j]:9,0,7);x.fill()}}return c}
+function holds(){$$('#sheet [data-i] .v').forEach((e,i)=>{const h=R.hold[i],rep=!S.own&&(R.sc.exact||R.sc.g===1);e.textContent=!(i in R.hold)?'…':h===null?'never, in this run':rep?(h/R.sc.lap).toFixed(1)+' laps':ages(h)})}
+const SHEETS={
+  what:{t:'Three bodies',b(){const G=['Start here','Solved, one perfect start at a time','Up there right now'];return`<button class="soft" id="walk" style="margin:0 0 20px">Walk me through it</button>`+G.map((g,k)=>`<h3>${g}</h3><div class="group">${SCENES.filter(s=>s.g===k).map(s=>line(`data-id="${s.id}"`,s.n,s.sub,'',S.id===s.id)).join('')}</div>`).join('')+`<h3>Yours</h3><div class="group">${line('id="luck"','Surprise me','A fresh trio, headed for trouble')+line('id="own"','Make your own',OWN.sub,'',S.id==='own')}</div>`},
+    on(){$('#walk').onclick=()=>{close();go(0)};const L=$$('#sheet [data-id]');L.forEach(b=>{const h=document.createElement('i');h.className='ic';b.prepend(h);b.onclick=()=>{close();choose(b.dataset.id)}});$('#luck').onclick=()=>{close();lucky()};$('#own').onclick=()=>{close();mine()};
+      let i=0;const next=()=>{if(sheet!=='what'||i>=L.length)return;const b=L[i++],id=b.dataset.id,c=icons[id]||(icons[id]=icon(SCENES.find(s=>s.id===id)));b.firstChild.replaceChildren(c);c.className='on';setTimeout(next,icons.done?0:12);if(i===L.length)icons.done=1};setTimeout(next,icons.done?0:380)}},
+  why:{t:'What’s solved here?',b(){const w=TELL[R.sc.id],f=s=>s.replace('{lap}',R.sc.lap?ages(R.sc.lap):'').replace('{near}',far(R.A.near)),h=(c,t)=>`<h3 style="color:${c}">${t}</h3>`;return h('#7de8c8','Solved')+`<p>${f(w.yes)}</p>`+h('#ff8a5c','Not solved')+`<p>${f(w.no)}</p>`+h('#cfe3ff','What we do about it')+`<p>${f(w.how)}</p>`+(w.fine||'')+'<button class="soft" id="solved">The short version of the whole thing</button>'},on(){$('#sheet h2').textContent=R.sc.n;$('#solved').onclick=()=>open('solved')}},
+  solved:{t:'The short version',b(){const h=(c,t)=>`<h3 style="color:${c}">${t}</h3>`;return h('#7de8c8','What’s solved')+'<p>Two bodies, completely. One formula, any date. With three, only certain perfect starts that repeat, like the figure eight.</p>'+h('#ff8a5c','What’s not')+'<p>Everything else. Put three stars anywhere and no usable formula tells you where they end up.</p>'+h('#ff8a5c','Why it can’t be')+'<p><b>Not enough rules.</b> Three bodies take 18 numbers to describe, and physics gives you 10 rules to pin them down. Bruns in 1887 and Poincaré in 1890 proved there are no more of that kind to find.</p><p><b>And chaos.</b> Tiny errors multiply until the answer is garbage.</p>'+h('#cfe3ff','What we do instead')+'<p><b>Small steps.</b> Work out the pull, move a little, repeat.</p><p><b>Perfect starts.</b> Hunt by computer for ones that repeat. One 2023 search listed 12,409.</p><p><b>Odds.</b> Run lots of versions and count how they end.</p><h3>The fine print</h3><p>There is an exact answer. Karl Sundman found it in 1912. It’s an endless sum, and using it would take about 10<sup>8,000,000</sup> terms. That’s a 1 with eight million zeros. Nobody has the afternoon free.</p><button class="soft" id="walk">Show me, step by step</button>'},on(){$('#walk').onclick=()=>{close();go(0)}}},
+  nud:{t:'How far is it moved?',b(){return`<p>${hopping()?'Both versions start the same. This one moves ahead in hops of this size. Here is how long it stays right.':`Both versions start the same, except ${low(who())} is out of place by this much. Here is how long they match.`}</p><div class="group">${stops().map((s,i)=>line(`data-i="${i}"`,s[1],'','…',i===idx())).join('')}</div>`},on(){if(hopping())$('#sheet h2').textContent='How big is each hop?';holds();fill();$$('#sheet [data-i]').forEach(b=>b.onclick=()=>{close();setIdx(+b.dataset.i);second();sync()})}},
+  time:{t:'Jump to',b(){const u=R.broke??R.ts,L=R.lost.filter(Boolean),a=[['The start',0]];if(u!==null)a.push([R.broke!==null?'The pattern breaks':R.sc.calm?'Out of step':'They split',u]);R.lost.forEach((l,i)=>l&&a.push([`${R.sc.names[l.k]} thrown out ${i?'(nudged)':'(first version)'}`,l.t]));a.push(['The end of this run',R.T]);return`<div class="group">${a.sort((p,q)=>p[1]-q[1]).map(([n,t])=>line(`data-t="${t}"`,n,'',t?ages(t):'')).join('')}</div>`},on(){$$('#sheet [data-t]').forEach(b=>b.onclick=()=>{close();stop();glide(+b.dataset.t)})}},
+  more:{t:'Options',b(){const sw=(k,t,on)=>`<button class="line" role="switch" data-sw="${k}" aria-checked="${!!on}"><span class="tx">${t}</span><i class="sw"></i></button>`;return`<div class="group">${sw('ring','Mark the first version with rings',S.ring)+sw('lines','Show gravity as rings of equal pull',S.lines)+sw('met','Metric',!S.mi)}</div><div class="group" style="margin-top:14px">${line('id="walk"','Walk me through it')+line('id="solved"','The short version')+line('id="real"','How real is this?')}<button class="line" id="ver" hidden><span class="tx"><span id="verT"></span><small id="verS"></small></span></button></div>`},
+    on(){$$('#sheet [data-sw]').forEach(b=>b.onclick=()=>{const k=b.dataset.sw;if(k==='met'){S.mi=!S.mi;S.nud=Math.min(S.nud,nudges().length-1);R.holds.n={};second()}else S[k]=+!S[k];b.setAttribute('aria-checked',k==='met'?!S.mi:!!S[k]);sync()});$('#walk').onclick=()=>{close();go(0)};$('#solved').onclick=()=>open('solved');$('#real').onclick=()=>open('real');if(VER.at){$('#ver').hidden=false;$('#ver').onclick=()=>checkNew(true);showVer()}}},
+  real:{t:'How real is this?',b(){const near=Math.min(R.A.near,R.B.near);return`<p><b>Real:</b> Newton’s gravity, worked out to about 16 digits. Weights are in Suns, distances and years are true to them.</p><p><b>Simplified:</b> each body is a single point, everything stays in one flat plane, and Einstein is left out.</p>${R.sc.g===2||R.m.length<3?'':`<p><b>Closest pass in this run:</b> ${far(near)}. ${near<.0093?'Real stars that size would have hit each other.':'Real stars like the Sun would clear each other.'}</p>`}<p><b>Not even the first view is the truth.</b> The computer rounds off the 17th digit, and chaos grows that error too. The two versions are both honest answers to slightly different questions.</p><p><b>Bigger than life:</b> the bodies are drawn far too large. At true size you couldn’t see them.</p>`},on(){}}
+};
+function open(k){stop();const s=SHEETS[k],e=$('#sheet');if(!sheet)from=document.activeElement;sheet=k;e.querySelector('h2').textContent=s.t;const b=e.querySelector('.body');b.innerHTML=s.b();b.scrollTop=0;s.on();e.style.transform='';e.classList.add('on');$('#scrim').classList.add('on');e.focus({preventScroll:true})}
+function close(){if(!sheet)return;sheet=null;$('#sheet').classList.remove('on');$('#sheet').style.transform='';$('#scrim').classList.remove('on');if(document.activeElement)document.activeElement.blur();if(from&&from.isConnected)from.focus({preventScroll:true});poke()}
+let tt;function toast(m,act,fn,ms){const t=$('#toast');t.firstChild.textContent=m;const b=t.lastChild;b.hidden=!act;b.textContent=act||'';b.onclick=()=>{t.classList.remove('on');fn&&fn()};t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms||(act?5000:2600))}
+
+/* ---------- saving ---------- */
+let st;function save(){clearTimeout(st);st=setTimeout(saveNow,300)}
+function saveNow(){try{localStorage.setItem('three-bodies',JSON.stringify({...S,...(tour>=0?before:{}),ot:[OWN.T,OWN.rate,OWN.size]}))}catch{}}
+function restore(){let s=null;try{s=JSON.parse(localStorage.getItem('three-bodies'))}catch{}const num=(v,a,b)=>typeof v==='number'&&v>=a&&v<=b,h=location.hash.slice(1);
+  if(s)for(const k of['turn','lines','ring'])if(s[k]===0||s[k]===1)S[k]=s[k];if(s&&typeof s.mi==='boolean')S.mi=s.mi;if(s&&num(s.split,0,1))S.split=s.split;if(s&&num(s.luck,0,1e6))S.luck=s.luck;if(s&&[.25,.5,1,2,4].includes(s.spd))S.spd=s.spd;
+  S.seen=s&&s.seen?1:0;if(SCENES.some(q=>q.id===h)&&!(s&&s.id===h))return choose(h);
+  if(!s||!S.seen){choose('three',false);return go(0)}
+  if(!(s.id==='own'||SCENES.some(q=>q.id===s.id)))return choose('three');
+  if(s.id==='own'){const ok=Array.isArray(s.m)&&Array.isArray(s.s)&&[2,3].includes(s.m.length)&&s.s.length===4*s.m.length&&s.m.every(v=>num(v,.01,100))&&s.s.every(v=>num(v,-50,50));if(!ok)return choose('three');S.own=1;S.m=s.m;S.s=s.s;if(Array.isArray(s.ot)&&s.ot.every(v=>num(v,.1,2e3)))[OWN.T,OWN.rate,OWN.size]=s.ot}
+  S.id=s.id;if(num(s.nud,0,nudges().length-1))S.nud=s.nud|0;if(num(s.stp,0,HOPS.length-1))S.stp=s.stp|0;if('nso'.includes(s.vs)&&s.vs)S.vs=s.vs;build();if(num(s.t,0,R.T))S.t=s.t;if('tnw'.includes(s.mode)&&s.mode)S.mode=s.mode;if(num(s.sel,0,2))S.sel=s.sel;sync()}
+
+/* ---------- touch, mouse, keys ---------- */
+function start(){
+  fields=[glow($('#gS')),glow($('#gK'))];
+  $('#subj').onclick=()=>open('what');$('#more').onclick=()=>open('more');$('#why').onclick=()=>open('why');$('#scrim').onclick=close;$('#sheet .done').onclick=close;$('#play').innerHTML=PLAY;$('#play').onclick=play;
+  $$('#sseg button').forEach(b=>b.onclick=()=>{S.turn=+b.dataset.r;sync()});$$('#vseg button').forEach(b=>b.onclick=()=>{if(S.vs===b.dataset.v)return;S.vs=b.dataset.v;if(S.mode==='n')S.mode='t';if(S.t>=R.T)S.t=0;second();sync()});$('#prev').onclick=()=>tour?go(tour-1):leave(1);$('#next').onclick=()=>go(tour+1);
+  $('#spd').onclick=()=>{S.spd={1:2,2:4,4:.25,.25:.5,.5:1}[S.spd]||1;sync()};
+  $$('[data-full]').forEach(b=>b.onclick=()=>{const v=b.dataset.full==='1'?0:1;S.split=S.split===v?DEF.split:v;boxes[0]=boxes[1]=null;sync()});
+  const sc=$('#scrub'),pull=e=>{const r=sc.getBoundingClientRect();slide(clamp((e.clientX-r.left)/r.width,0,1))},let_go=()=>{if(!sc.classList.contains('on'))return;sc.classList.remove('on');busy=0;if(S.mode==='w'&&S.own)later(()=>{build();S.t=0});fill()};
+  sc.onpointerdown=e=>{stop();if(tour>=0&&S.mode!=='t')leave();if(S.mode==='w'&&S.t)S.t=0;busy=1;sc.setPointerCapture(e.pointerId);sc.classList.add('on');pull(e)};sc.onpointermove=e=>{if(sc.classList.contains('on'))pull(e)};sc.onpointerup=sc.onpointercancel=let_go;
+  sc.onkeydown=e=>{const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1,PageUp:10,PageDown:-10}[e.key];if(!d)return;e.preventDefault();stop();const n=stops().length-1;slide(clamp(toP()+(S.mode==='n'?Math.sign(d)/n:d*.01),0,1));if(R.quick||S.mode==='w')later(()=>{build();S.t=0})};
+  // both views: drag to move around, pinch or scroll to zoom. At the start of your own, drag stars and arrows
+  [['#cS',0],['#cK',1]].forEach(([id,i])=>{const c=$(id),pt=new Map();let pin=0,moved=0,hold=null;
+    const zoom=(k,cx,cy)=>{const r=c.getBoundingClientRect(),z=clamp(look.z*k,.35,14),q=z/look.z,b=boxOf(i,r.width,r.height),x=cx-r.left-(b.l+b.r)/2,y=cy-r.top-(b.t+b.b)/2;look.z=z;look.x=(look.x-x)*q+x;look.y=(look.y-y)*q+y;poke()};
+    const hit=e=>{const r=c.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,V=views[i];let b=null,d0=34;(V.tips||[]).forEach((p,j)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<d0){d0=d;b={j,tip:1}}});(V.pts||[]).forEach((p,j)=>{const d=Math.hypot(p[0]-x,p[1]-y)-4;if(d<d0){d0=d;b={j,tip:0}}});return b};
+    c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);if(!pt.size)moved=0;pt.set(e.pointerId,[e.clientX,e.clientY]);pin=0;hold=pt.size===1&&!i&&editing()?hit(e):null;if(hold){busy=1;hold.k=views[0].k;hold.s=[...R.s]}};
+    c.onpointermove=e=>{const p=pt.get(e.pointerId);if(!p){if(!i)c.style.cursor=editing()&&hit(e)?'move':'';return}const dx=e.clientX-p[0],dy=e.clientY-p[1];moved+=Math.abs(dx)+Math.abs(dy);pt.set(e.pointerId,[e.clientX,e.clientY]);
+      if(hold&&pt.size===1){if(moved<4)return;const j=hold.j,n=S.m.length,s=hold.s;if(hold.tip){const o=2*n+2*j;s[o]=clamp(s[o]+dx/hold.k/ARROW,-3,3);s[o+1]=clamp(s[o+1]-dy/hold.k/ARROW,-3,3)}else{s[2*j]=clamp(s[2*j]+dx/hold.k,-3,3);s[2*j+1]=clamp(s[2*j+1]-dy/hold.k,-3,3)}S.s=[...s];later(()=>{build(true)});return}
+      if(pt.size===2){const[a,b]=[...pt.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pin)zoom(d/pin,(a[0]+b[0])/2,(a[1]+b[1])/2);pin=d;moved=99}else if(moved>6){look.x+=dx;look.y+=dy;poke()}};
+    c.onpointerup=c.onpointercancel=e=>{pt.delete(e.pointerId);pin=0;if(hold){hold=null;busy=0;if(moved>=4)later(()=>build());save();return}
+      if(moved<7&&!pt.size&&e.type==='pointerup'){const h=hit(e);if(h&&canWeigh()&&tour<0){S.sel=h.j;S.mode='w';stop();sync()}}};
+    c.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0016),e.clientX,e.clientY)},{passive:false});c.ondblclick=()=>{look.x=look.y=0;look.z=1;poke()}});
+  const gr=$('#grip');gr.onpointerdown=e=>{gr.setPointerCapture(e.pointerId);gr.on=1};gr.onpointermove=e=>{if(!gr.on)return;const r=$('#panes').getBoundingClientRect(),v=innerWidth>=700||innerWidth>innerHeight;S.split=clamp(v?(e.clientX-r.left)/r.width:(e.clientY-r.top)/r.height,.34,.66);sync()};gr.onpointerup=gr.onpointercancel=()=>{gr.on=0};
+  const sh=$('#sheet'),hd=sh.querySelector('header');let y0=null;hd.onpointerdown=e=>{if(e.target.closest('button'))return;y0=e.clientY;hd.setPointerCapture(e.pointerId);sh.style.transition='none'};hd.onpointermove=e=>{if(y0!==null)sh.style.transform=`translateY(${Math.max(0,e.clientY-y0)}px)`};hd.onpointerup=hd.onpointercancel=e=>{if(y0===null)return;const d=e.clientY-y0;y0=null;sh.style.transition='';d>70?close():sh.style.transform=''};
+  addEventListener('keydown',e=>{if(e.key==='Escape')close();else if(e.key==='Tab'&&sheet){const f=[...sh.querySelectorAll('button,input')],a=document.activeElement;if(e.shiftKey?a===f[0]||a===sh:a===f[f.length-1]){e.preventDefault();f[e.shiftKey?f.length-1:0].focus()}}else if(e.key===' '&&!sheet&&!/BUTTON|INPUT|A/.test(document.activeElement.tagName)){e.preventDefault();play()}});
+  addEventListener('resize',()=>{boxes[0]=boxes[1]=null;sync()});addEventListener('pagehide',saveNow);document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()});
+  restore();requestAnimationFrame(t=>{last=t;frame(t)});watchNew();
+  
+}
+
+/* ---------- always run the newest version ---------- */
+// build.py stamps the version here and in versions.json. If they differ, this page is an old copy.
+const VER={"v": "tb-20261227-200814", "at": 1798402094000};
+let newer=null,touched=false,askedAt=0;addEventListener('pointerdown',()=>{touched=true},true);
+const upNote=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k);v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v);return sessionStorage.getItem(k)}catch{return null}};
+async function latest(){const r=await fetch('versions.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const n=(await r.json()).threebodies;return n&&n.at>VER.at?n:null}
+// fetch the page again past the browser's saved copy, then reopen it. Where you were is saved
+async function getNew(n){try{save()}catch{}upNote('three-up',n.v);const p=location.pathname;let ok=false;try{ok=(await(await fetch(p,{cache:'reload'})).text()).includes(n.v)}catch{}
+  if(ok&&!location.search)location.reload();else location.replace(p+(ok?'':'?v='+n.v)+location.hash)}
+async function checkNew(byHand){if(!VER.at)return;askedAt=Date.now();try{newer=await latest()}catch{if(byHand)toast("Couldn't check. Are you online?");return}
+  showVer();if(!newer){if(byHand)toast('You have the newest version');return}
+  // just opened, or just came back: update right away. In the middle of something: ask first. Never try the same update by itself twice
+  if(byHand||!touched&&upNote('three-up')!==newer.v&&upNote('three-ok','1'))return getNew(newer);toast('A new version is ready','Refresh',()=>getNew(newer),3e4)}
+function showVer(){if(!$('#ver'))return;const d=new Date(VER.at||Date.now());$('#verT').textContent=newer?'Get the new version':'Check for updates';$('#verS').textContent=VER.at?`You have the version from ${MON[d.getMonth()].slice(0,3)} ${d.getDate()}, ${d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}`:'Test build'}
+function watchNew(){showVer();if(upNote('three-up')===VER.v){upNote('three-up',null);toast('Updated to the newest version')}
+  const back=()=>{if(document.hidden)return;if(Date.now()-askedAt>2e4){touched=false;checkNew()}};document.addEventListener('visibilitychange',back);addEventListener('pageshow',e=>{if(e.persisted)back()});setInterval(()=>{if(!document.hidden)checkNew()},3e5);checkNew()}
+
+start();
+</script>
+</body>
+</html>
