@@ -476,6 +476,7 @@ $('#tours').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dat
 /*SHIPS*/
 /*MOONS*/
 /*WORLDS*/
+/*UPDATE*/
 
 /* ---------- eclipses ---------- */
 const ER=23481.07,RSUN=109.2,RMOON=.2725;
@@ -561,7 +562,7 @@ function sync(){$('#play').innerHTML=S.ms?AGAIN:S.playing?PAUSE:PLAY;$('#play').
   $$('[data-sw]').forEach(b=>b.setAttribute('aria-checked',!!S[b.dataset.sw]));
   const w=[S.noTilt&&'no tilt',S.round&&'round orbit'].filter(Boolean);$('#whatif').hidden=!w.length;$('#whatif span').textContent='What if: '+w.join(', ');$('#whatif').setAttribute('aria-label',`What if: ${w.join(', ')}. Back to reality`);
   $$('[data-full]').forEach(b=>{const on=S.splitT===+b.dataset.full;b.innerHTML=on?SMALL:BIG;b.setAttribute('aria-label',on?'Show both views':b.dataset.full==='1'?'Fill the screen with space':'Fill the screen with the sky')});poke();save()}
-let tt;function toast(m,act,fn){const t=$('#toast');t.firstChild.textContent=m;const b=t.lastChild;b.hidden=!act;b.textContent=act||'';b.onclick=()=>{t.classList.remove('on');fn&&fn()};t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),act?5000:2600)}
+let tt;function toast(m,act,fn,ms){const t=$('#toast');t.firstChild.textContent=m;const b=t.lastChild;b.hidden=!act;b.textContent=act||'';b.onclick=()=>{t.classList.remove('on');fn&&fn()};t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms||(act?5000:2600))}
 let svT;function save(){clearTimeout(svT);svT=setTimeout(()=>{const o={a:+S.place.lat.toFixed(3),o:+S.place.lon.toFixed(3),m:S.mode,v:S.view,t:Math.round(S.t),l:+S.live,g:+S.geo,s:+S.starsDay,n:+S.noTilt,r:+S.round,sp:+S.splitT.toFixed(2),w:S.sub,f:S.lens,p:S.pls.join('.')||'none',pv:1,ch:+S.chase,x:S.star,e:S.ev?S.ev.k+'.'+S.ev.t:'',q:S.ms?S.ms.m.id+'.'+S.mu.toFixed(4):'',j:S.w?[S.w.n,Math.round(S.w.lat),S.w.lon.toFixed(1)].join('_'):''};
   try{localStorage.setItem('earthandsky',JSON.stringify(o))}catch(e){}
   try{history.replaceState(null,'','#'+[...(o.j?['j']:[]),...(o.q?['q']:[]),...(o.e?['e']:[]),...(o.w==='planets'?['p']:o.w==='stars'?['x']:[]),'w','a','o','m','v','n','r','g'].map(k=>k+'='+o[k]).join('&')+(S.live?'':'&t='+o.t))}catch(e){}},500)}
@@ -652,3 +653,5 @@ function render(dt){dirty=false;$('#pS').style.flexGrow=Math.max(S.split,1e-5);$
 function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(S.live&&!S.ms&&t-lastLive>1000){lastLive=t;S.t=Date.now();dirty=true}step(dt);if(dirty&&!document.hidden)render(dt);requestAnimationFrame(frame)}
 try{initGL();restore();if(S.live)S.t=Date.now();if(S.geo)S.gyaw=S.place.lon*D+.55;S.cam[1].pitch=clamp(S.place.lat/90*.75,-.62,.62)||.2;sync();if(S.boot){const v=S.view;board(...S.boot);S.view=v;sync()}else if(S.bootW){const v=S.view,t=S.t;goWorld(S.bootW[0],+S.bootW[1],+S.bootW[2]);if(S.w){S.view=v;setT(t);S.wa=wAim(wNow());sync()}}/*DEV*/window.__es={SHIP,shipyard,attitude,shipFor,goWorld,leaveWorld,standOn,around,moonAt,MOONS,lstOf,wScrub,wNow,WLD,WN,setPls,PN,upNow,many,backing,board,MIS,build,helio,luna,ride,gaze,rideStep,sway,WOB,retro,setFind,target,plOf,PL,daylight,starEq,eqj,S,render,startEv,findSel,solarEv,lunarEv,covered,discs,inShade,win,local,bestSpot,listEv,setTab:x=>{tab=x},now:()=>cur,sunRaw,enu,body,altOf,azOf,moonOf,riseSet,go,mode,setT,V,TOP,ALL,subject,nextAll,litOf,elong,ground,sync};/*END*/requestAnimationFrame(frame)}
 catch(e){console.error(e);const f=document.createElement('div');f.id='fail';f.innerHTML='<p>Earth and Sky needs WebGL 2 to draw. Update your browser, or turn on hardware acceleration, then reload.</p>';$('#app').appendChild(f)}
+// on its own, so an update can still get through if something above breaks
+try{watchNew()}catch(e){console.error(e)}

@@ -230,6 +230,7 @@ body.skyonly #here{top:calc(var(--top) + 54px)}body.skyonly #why{top:calc(var(--
   <p class="fine" id="enote"></p><div id="elist"></div>
   <div class="two"><button class="soft" id="early">Earlier years</button><button class="soft" id="late">Later years</button></div></div></section>
 <section class="sheet" id="sMore" role="dialog" aria-label="Options"><header><h2>Options</h2><button class="done">Done</button></header><div class="body">
+  <div class="group" style="margin-bottom:16px"><button class="line" id="ver"><span><span id="verT">Check for updates</span><small id="verS"></small></span><svg width="20" height="20" viewBox="0 0 24 24" style="flex:none;opacity:.6"><path d="M18.800 9.500A7.500 7.500 0 1 0 19.500 13"/><path d="M19.400 4.500v5.200h-5.200"/></svg></button></div>
   <div class="group"><button class="line" role="switch" data-sw="geo"><span>Earth fixed<small>Ride along with the globe. The sky seems to circle you, and your sky stays the same.</small></span><i class="sw"></i></button>
   <button class="line" role="switch" data-sw="starsDay"><span>Stars in daylight<small>Show the stars that are really there behind the blue.</small></span><i class="sw"></i></button></div>
   <h3>What if</h3><div class="group"><button class="line" role="switch" data-sw="noTilt"><span>Earth had no tilt<small>Stand the axis straight up and lose the seasons.</small></span><i class="sw"></i></button>
@@ -1557,6 +1558,23 @@ const worldRow=n=>`<button class="line" data-w="${n}" aria-current="${!!S.w&&S.w
 function listWorlds(){$('#wlist').innerHTML=(S.w?`<div class="group"><div class="line lat"><div><label for="wlat">How far north or south</label><span class="v" id="wlatv">${latS(S.w.lat)}</span></div><input type="range" id="wlat" min="-88" max="88" step="1" value="${S.w.lat}"></div><button class="line" data-w="Home"><span>Back to Earth</span></button></div>`:'')+`<div class="group">${WN.map(worldRow).join('')}</div>`;const r=$('#wlat');if(r)r.oninput=()=>{S.w.lat=+r.value;wd=null;S.wa=wAim(wNow());if(S.face==='free')S.face='auto';lastTrack='';$('#wlatv').textContent=latS(S.w.lat);poke();save()}}
 function openWorlds(){listWorlds();sheet('sWorld')}
 
+/* ---------- always run the newest version ---------- */
+// build.py stamps the version here and in versions.json. If they differ, this page is an old copy.
+const VER={"v": "es-20261227-020711", "at": 1798337231000};
+let newer=null,touched=false,askedAt=0;addEventListener('pointerdown',()=>{touched=true},true);
+const upNote=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k);v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v);return sessionStorage.getItem(k)}catch{return null}};
+async function latest(){const r=await fetch('versions.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const n=(await r.json()).earthandsky;return n&&n.at>VER.at?n:null}
+// fetch the page again past the browser's saved copy, then reopen it. Where you were is saved
+async function getNew(n){try{save()}catch{}upNote('es-up',n.v);const p=location.pathname;let ok=false;try{ok=(await(await fetch(p,{cache:'reload'})).text()).includes(n.v)}catch{}
+  if(ok&&!location.search)location.reload();else location.replace(p+(ok?'':'?v='+n.v)+location.hash)}
+async function checkNew(byHand){if(!VER.at)return;askedAt=Date.now();try{newer=await latest()}catch{if(byHand)toast("Couldn't check. Are you online?");return}
+  showVer();if(!newer){if(byHand)toast('You have the newest version');return}
+  // just opened, or just came back: update right away. In the middle of something: ask first. Never try the same update by itself twice
+  if(byHand||!touched&&upNote('es-up')!==newer.v&&upNote('es-ok','1'))return getNew(newer);toast('A new version is ready','Refresh',()=>getNew(newer),3e4)}
+function showVer(){const d=new Date(VER.at||Date.now());$('#verT').textContent=newer?'Get the new version':'Check for updates';$('#verS').textContent=VER.at?`You have the version from ${MON[d.getMonth()].slice(0,3)} ${d.getDate()}, ${d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}`:'Test build'}
+function watchNew(){showVer();$('#ver').onclick=()=>checkNew(true);if(upNote('es-up')===VER.v){upNote('es-up',null);toast('Updated to the newest version')}
+  const back=()=>{if(document.hidden)return;if(Date.now()-askedAt>2e4){touched=false;checkNew()}};document.addEventListener('visibilitychange',back);addEventListener('pageshow',e=>{if(e.persisted)back()});setInterval(()=>{if(!document.hidden)checkNew()},3e5);checkNew()}
+
 
 /* ---------- eclipses ---------- */
 const ER=23481.07,RSUN=109.2,RMOON=.2725;
@@ -1642,7 +1660,7 @@ function sync(){$('#play').innerHTML=S.ms?AGAIN:S.playing?PAUSE:PLAY;$('#play').
   $$('[data-sw]').forEach(b=>b.setAttribute('aria-checked',!!S[b.dataset.sw]));
   const w=[S.noTilt&&'no tilt',S.round&&'round orbit'].filter(Boolean);$('#whatif').hidden=!w.length;$('#whatif span').textContent='What if: '+w.join(', ');$('#whatif').setAttribute('aria-label',`What if: ${w.join(', ')}. Back to reality`);
   $$('[data-full]').forEach(b=>{const on=S.splitT===+b.dataset.full;b.innerHTML=on?SMALL:BIG;b.setAttribute('aria-label',on?'Show both views':b.dataset.full==='1'?'Fill the screen with space':'Fill the screen with the sky')});poke();save()}
-let tt;function toast(m,act,fn){const t=$('#toast');t.firstChild.textContent=m;const b=t.lastChild;b.hidden=!act;b.textContent=act||'';b.onclick=()=>{t.classList.remove('on');fn&&fn()};t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),act?5000:2600)}
+let tt;function toast(m,act,fn,ms){const t=$('#toast');t.firstChild.textContent=m;const b=t.lastChild;b.hidden=!act;b.textContent=act||'';b.onclick=()=>{t.classList.remove('on');fn&&fn()};t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms||(act?5000:2600))}
 let svT;function save(){clearTimeout(svT);svT=setTimeout(()=>{const o={a:+S.place.lat.toFixed(3),o:+S.place.lon.toFixed(3),m:S.mode,v:S.view,t:Math.round(S.t),l:+S.live,g:+S.geo,s:+S.starsDay,n:+S.noTilt,r:+S.round,sp:+S.splitT.toFixed(2),w:S.sub,f:S.lens,p:S.pls.join('.')||'none',pv:1,ch:+S.chase,x:S.star,e:S.ev?S.ev.k+'.'+S.ev.t:'',q:S.ms?S.ms.m.id+'.'+S.mu.toFixed(4):'',j:S.w?[S.w.n,Math.round(S.w.lat),S.w.lon.toFixed(1)].join('_'):''};
   try{localStorage.setItem('earthandsky',JSON.stringify(o))}catch(e){}
   try{history.replaceState(null,'','#'+[...(o.j?['j']:[]),...(o.q?['q']:[]),...(o.e?['e']:[]),...(o.w==='planets'?['p']:o.w==='stars'?['x']:[]),'w','a','o','m','v','n','r','g'].map(k=>k+'='+o[k]).join('&')+(S.live?'':'&t='+o.t))}catch(e){}},500)}
@@ -1733,6 +1751,8 @@ function render(dt){dirty=false;$('#pS').style.flexGrow=Math.max(S.split,1e-5);$
 function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(S.live&&!S.ms&&t-lastLive>1000){lastLive=t;S.t=Date.now();dirty=true}step(dt);if(dirty&&!document.hidden)render(dt);requestAnimationFrame(frame)}
 try{initGL();restore();if(S.live)S.t=Date.now();if(S.geo)S.gyaw=S.place.lon*D+.55;S.cam[1].pitch=clamp(S.place.lat/90*.75,-.62,.62)||.2;sync();if(S.boot){const v=S.view;board(...S.boot);S.view=v;sync()}else if(S.bootW){const v=S.view,t=S.t;goWorld(S.bootW[0],+S.bootW[1],+S.bootW[2]);if(S.w){S.view=v;setT(t);S.wa=wAim(wNow());sync()}}requestAnimationFrame(frame)}
 catch(e){console.error(e);const f=document.createElement('div');f.id='fail';f.innerHTML='<p>Earth and Sky needs WebGL 2 to draw. Update your browser, or turn on hardware acceleration, then reload.</p>';$('#app').appendChild(f)}
+// on its own, so an update can still get through if something above breaks
+try{watchNew()}catch(e){console.error(e)}
 
 </script>
 </body>

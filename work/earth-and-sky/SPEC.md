@@ -186,6 +186,7 @@ Earth and Sky is the first card. The existing eight stay below it, unchanged.
 ### Done means
 
 - Every check in the accuracy table passes.
+- The app always runs the newest version. It checks each time it opens or comes back to the front, and updates itself. If you're in the middle of something, it asks first. Options also has Check for updates.
 - Changing the subject, place, view or speed never resets the date or stops play.
 - Both panes and Play fit on an upright phone without scrolling.
 - Motion stays smooth on a real phone.

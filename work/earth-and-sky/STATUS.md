@@ -14,6 +14,7 @@ Last updated December 26, 2026.
 - **Other worlds:** stand on the Moon or any planet, with its moons, Saturn's rings, sunrises, and the other planets
 - **Finder:** in the compass, points you to Polaris, the Sun, the Moon or a planet
 - **Lens:** natural by default (straight lines stay straight), wide and fisheye in the compass
+- **Updates:** checks for a newer version on open and when you come back to it, plus Check for updates in Options
 - **Picker:** the subject name at the top opens a list
 
 ## Next
