@@ -11,5 +11,7 @@ const angleTo=(h,s,z,R)=>Math.atan2((z-h)-(R+z)*hav(s/R),(R+z)*Math.sin(s/R));
 const goneAt=(h,top,R)=>horizonOf(h,R)+R*Math.acos(R/(R+top));// distance where the top goes under
 // eye height you need to see something z above the water at distance s
 function eyeFor(s,z,R){const g=s/R-Math.acos(R/(R+z));return g<=0?0:R*hav(g)/Math.cos(g)}
+// height above the water of light that reaches your eye at angle e, back at distance s. Same height whether you bend the light or flatten the Earth
+const rayZ=(h,e,s,R)=>{const t=s/R,q=2*Math.sin(e+t/2)*Math.sin(t/2)/Math.cos(e+t);return h+(R+h)*q};
 const dropAt=s=>RE*hav(s/RE);// how far the real surface falls below level
 function arc(a,b,c,d){const p=(c-a)*D2R,q=(d-b)*D2R;return 2*RE*Math.asin(Math.sqrt(Math.sin(p/2)**2+Math.cos(a*D2R)*Math.cos(c*D2R)*Math.sin(q/2)**2))}

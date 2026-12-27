@@ -13,6 +13,19 @@ def ray(h, s, R):
     dx, dy = math.sin(a), -math.cos(a); ux, uy = math.sin(t), math.cos(t)
     r = (-(R + h) * dx) / (dx * uy - dy * ux) * -1            # solve eye + q*d = r*u
     return r - R
+def bend(h, s, k, n=20000):
+    """Walk a ray over the real Earth from the eye, just grazing the water, turning it down by k/R per metre. Returns its height at distance s"""
+    def walk(a, far):
+        x, y, low = 0.0, RE + h, 1e9; dl = s * 1.02 / n
+        while math.atan2(x, y) < far:
+            a -= k / RE * dl / 2; x += math.cos(a) * dl; y += math.sin(a) * dl; a -= k / RE * dl / 2; low = min(low, math.hypot(x, y) - RE)
+        return low, math.hypot(x, y) - RE
+    lo, hi = -.1, 0.0
+    for _ in range(40):
+        m = (lo + hi) / 2
+        if walk(m, s / RE)[0] < 0: lo = m
+        else: hi = m
+    return walk(hi, s / RE)[1]
 with page() as g:
     ev = g.evaluate; tap = lambda q: (g.click(q), g.wait_for_timeout(250)); h1 = lambda: g.inner_text('#say h1').replace('\u00a0', ' '); p1 = lambda: g.inner_text('#say p').replace('\u00a0', ' ')
     worst = 0
@@ -23,6 +36,9 @@ with page() as g:
     d = ev('__cv.horizonOf(6*__cv.FT,__cv.bigR(.17))') / 1852; ok("Horizon at 6 ft matches the navigators' rule 1.17 x sqrt(feet), nautical miles", abs(d - 1.17 * 6 ** .5) < .02, (d, 1.17 * 6 ** .5))
     ok('With no air, 6 ft gives about 3.0 miles', abs(ev('__cv.horizonOf(6*__cv.FT,__cv.bigR(0))/__cv.MI') - 3.0) < .02)
     d = ev("(()=>{const p=__cv.ALL.find(p=>p.id==='can');return __cv.arc(p.spots[0].la,p.spots[0].lo,p.b[0].la,p.b[0].lo)/1000})()"); ok('Marseille to Canigou, against the 252.4 km from the Paris Observatory', abs(d - 252.4) < .6, d)
+    m = []
+    for h, s, k in ((1.83, 53e3, .17), (1.83, 53e3, .4), (150, 252e3, .17)): m.append((round(bend(h, s, k, 3000), 1), round(ev(f'__cv.rayZ({h},-__cv.dipOf({h},__cv.bigR({k})),{s},__cv.bigR({k}))'), 1), round(ev(f'__cv.hiddenAt({h},{s},__cv.bigR({k}))'), 1)))
+    ok('Drawn light path matches a ray walked over the real Earth, metres', all(abs(a - b) < max(1.5, a * .01) and abs(b - c) < .1 for a, b, c in m), m)
     ok('Flat math: a line of sight to eye level is level', abs(ev('__cv.angleTo(100,50000,100,1e14)')) < 1e-9)
     ok('Going under and rising to see it agree', ev("(()=>{const f=__cv,R=f.bigR(.17),D=f.goneAt(2,300,R);return Math.abs(f.eyeFor(D,300,R)-2)<1e-3&&Math.abs(f.hiddenAt(2,D,R)-300)<.01})()"))
     st = lambda: ev('({...__cv.S})')
@@ -33,7 +49,8 @@ with page() as g:
         for k in ('#why', '#more'):
             tap(k); tap('#nums'); t = g.inner_text('#sheet'); ok('  numbers read right', not any(w in t for w in ('NaN', 'undefined', 'Infinity')), len(t)); tap('#sheet .done')
     tap('#subj'); tap('#sheet [data-id=chi]'); tap('.tile[data-m=d]'); g.locator('#sheet [data-i="4"]').click(); g.wait_for_timeout(1100); ok('Grand Mere on a normal day: roof hidden, antennas show', 'roof' in h1(), (h1(), p1()))
-    tap('#more'); tap('#air [data-k="0.4"]'); tap('#sheet .done'); ok('Strong bending brings some back', '%' in h1(), h1()); tap('#more'); tap('#air [data-k="0.17"]'); tap('#sheet .done')
+    tap('#more'); tap('#goair'); g.wait_for_timeout(900); a = ev('[...__cv.side.at]'); tap('#air [data-k="0.4"]'); g.wait_for_timeout(200); b = ev('[...__cv.side.at]'); ok('More bending leaves the building and Earth where they are', math.hypot(a[0] - b[0], a[1] - b[1]) < .01, (a, b))
+    t = h1(); tap('#how [data-b="0"]'); g.wait_for_timeout(900); b = ev('[...__cv.side.at]'); ok('Flatten Earth: same answer, same distance, Earth rises', h1() == t and abs(a[0] - b[0]) < 1.5 and b[1] < a[1] - 3, (a, b)); tap('#how [data-b="1"]'); tap('#sheet .done'); ok('Strong bending brings some back', '%' in h1(), h1()); tap('#more'); tap('#goair'); tap('#air [data-k="0.17"]'); tap('#sheet .done')
     tap('.tile[data-m=t]'); g.locator('#sheet [data-i="4"]').click(); g.wait_for_timeout(300); ok('Pick another building, same spot', st()['t'] == 4 and st()['spot'] == 4, h1())
     tap('.tile[data-m=d]'); g.fill('#sheet input', '20'); tap('#sheet .done'); ok('Type a distance', abs(st()['D'] - 20 * 1609.344) < 1 and st()['spot'] is None, st()['D'])
     tap('.tile[data-m=h]'); b = g.locator('#scrub').bounding_box(); g.mouse.click(b['x'] + b['width'] * .6, b['y'] + 18); ok('Slider moves your eyes', st()['h'] > 30, st()['h'])

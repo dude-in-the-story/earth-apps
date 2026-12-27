@@ -6,7 +6,7 @@ Answers one question: that thing across the water, how much of it should I be ab
 
 Two views share one scene, laid out like Earth and Sky.
 
-- **From the side:** you, your horizon, the curve and the thing. The white line is your lowest line of sight. Everything under it past the horizon is hidden.
+- **From the side:** you, your horizon, the curve and the thing. The white line is the lowest light that reaches you, bent by the air over a real-size curve. Pink dashes show the straight path it would take with no air. Everything under it past the horizon is hidden.
 - **What you see:** the view from shore, with the visible and hidden parts measured right on the picture. The hidden part shows through the water as a dashed outline.
 - **The answer is a sentence:** "67% of Willis Tower shows. About 35 of its 108 floors are behind the curve."
 - **Three numbers, one slider:** distance, your eyes, its height. Tap one and the slider moves it. Tap it again to type it or pick a spot.
