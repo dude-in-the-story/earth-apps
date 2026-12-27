@@ -197,6 +197,6 @@ Earth and Sky is the first card. The existing eight stay below it, unchanged.
 
 Assumed no: it goes live with the Sun.
 
-- [ ] Should the older apps come off the launcher once Earth and Sky covers them?
+- [x] Should the older apps come off the launcher once Earth and Sky covers them? Yes, on December 27, 2026. The files stay.
 
 Assumed no: all eight stay.

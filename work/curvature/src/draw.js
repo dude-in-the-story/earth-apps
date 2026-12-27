@@ -80,11 +80,13 @@ function drawView(o){const{x,W,H}=prep($('#cK'));if(W<20||H<20)return;
   // sit the target to one side so its neighbors fit too, and measure it on the empty side
   const u=S.brg||[0,-1],rel=(px,py)=>{const dx=px-o.b.x,dy=py-o.b.y;return[o.D-(dx*u[0]+dy*u[1]),-dx*u[1]+dy*u[0]]};
   const mid=o.p.mid??(o.p.b.length>1?o.p.b.reduce((a,b)=>a+rel(b.x,b.y)[1],0)/o.p.b.length:0),off=clamp(-f*mid/o.D,-W*.12,W*.12)*(1-A.eye);
-  const hy=hy0+panY,cx=W/2+panX+off,Y=(z,s)=>hy-f*v*(angleTo(o.h,s,z,R)+gam);view={hits:[],f,v,mag:f/f1};
+  // from high up, the thing sits far below the horizon. Follow it down
+  const deep=Math.max(0,hy0-f*v*(angleTo(o.h,o.D,o.z0,R)+gam)-(H-100))*(1-A.eye);
+  const hy=hy0-deep+panY,cx=W/2+panX+off,Y=(z,s)=>hy-f*v*(angleTo(o.h,s,z,R)+gam);view={hits:[],f,v,mag:f/f1};
   // dusk
   x.fillStyle=grad(x,hy-H*.75,hy,[[0,'#0c1c44'],[.4,'#24467f'],[.7,'#6470a6'],[.9,'#cc9896'],[1,'#f6bd86']]);x.fillRect(0,0,W,hy+1);
   const gl=x.createRadialGradient(cx,hy,0,cx,hy,W*.62);gl.addColorStop(0,'rgba(255,205,140,.38)');gl.addColorStop(1,'rgba(255,190,130,0)');x.fillStyle=gl;x.fillRect(0,0,W,hy);
-  x.fillStyle=grad(x,hy,Math.max(H,hy+60),[[0,'#7d7d98'],[.07,'#3f5c88'],[.35,'#1b3a68'],[1,'#0a1a38']]);x.fillRect(0,hy,W,H);
+  x.fillStyle=grad(x,hy,Math.max(H,hy+60),[[0,'#7d7d98'],[.07,'#3f5c88'],[.35,'#1b3a68'],[1,`rgb(${[[10,34],[26,72],[56,122]].map(([a,b])=>lerp(a,b,clamp(deep/H,0,1))|0)})`]]);x.fillRect(0,hy,W,H-Math.min(hy,0));
   for(const[a,b,c]of GL){const y=hy+2+b*(H-hy),l=5+b*46*(.5+c);x.fillStyle=`rgba(255,${200+b*30|0},${160+b*70|0},${(.26*(1-b)+.04)*(.4+c*.6)})`;x.fillRect(a*(W+60)-30-l/2,y,l,.7+b*1.1)}
   // everything standing over there, farthest first
   const list=[];

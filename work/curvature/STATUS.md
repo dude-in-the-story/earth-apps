@@ -8,7 +8,7 @@ Last updated December 27, 2026.
 - **Set your own:** building, cargo ship, sailboat, lighthouse, wind turbine, mountain, person
 - **Side view:** drag it to change the distance, drag yourself to change your height, stretched or true scale
 - **Your view:** drag, pinch, tap a building, or see it with no zoom
-- **Air:** its own sheet, with the light path drawn over the real Earth, or the Earth flattened instead
+- **Air:** a tile, so the bottom slider bends the light live, plus a sheet with the light path drawn over the real Earth, or the Earth flattened instead
 - **Curved or flat**, metric, all the numbers, a link to share
 - **Updates:** checks for a newer version, like the other apps
 

@@ -17,25 +17,26 @@ function say2(o){const n=o.b.the,p=o.f*100;
   return[head,`The bottom ${size(o.hid)} is behind the curve.`]}
 
 /* ---------- the slider ---------- */
-const hMin=.3,rng={d:o=>[o.min,o.max],h:()=>[hMin,Math.max(12000,S.h)],t:()=>[.5,Math.max(9000,S.H)]};
-const toP=(o,v)=>{const[a,b]=rng[S.mode](o);return clamp(S.mode==='d'?(v-a)/(b-a):Math.log(v/a)/Math.log(b/a),0,1)},fromP=(o,p)=>{const[a,b]=rng[S.mode](o);return S.mode==='d'?lerp(a,b,p):a*(b/a)**p};
-const val=()=>S.mode==='d'?S.D:S.mode==='h'?S.h:S.H;
-function tidy(v,big){const u=S.mi?(big?MI:FT):(big?1000:1),q=v/u,st=big?.1:q<20?.5:q<200?1:q<2000?10:50;return Math.max(st,Math.round(q/st)*st)*u}
-function setVal(v){if(S.mode==='d'){S.D=v;S.spot=null}else if(S.mode==='h')S.h=v;else S.H=v}
+const hMin=.3,rng={d:o=>[o.min,o.max],h:()=>[hMin,Math.max(12000,S.h)],t:()=>[.5,Math.max(9000,S.H)],k:()=>[-.2,.8]},line01=()=>S.mode==='d'||S.mode==='k',bendy=k=>Math.round(k*100)+'%';// air bend: how much light bends, next to how much the Earth does
+const toP=(o,v)=>{const[a,b]=rng[S.mode](o);return clamp(line01()?(v-a)/(b-a):Math.log(v/a)/Math.log(b/a),0,1)},fromP=(o,p)=>{const[a,b]=rng[S.mode](o);return line01()?lerp(a,b,p):a*(b/a)**p};
+const val=()=>S.mode==='k'?S.k:S.mode==='d'?S.D:S.mode==='h'?S.h:S.H;
+function tidy(v,big){if(S.mode==='k'){const n=Object.values(AIR).find(k=>Math.abs(k-v)<.014);return n??Math.round(v*100)/100}const u=S.mi?(big?MI:FT):(big?1000:1),q=v/u,st=big?.1:q<20?.5:q<200?1:q<2000?10:50;return Math.max(st,Math.round(q/st)*st)*u}
+function setVal(v){if(S.mode==='d'){S.D=v;S.spot=null}else if(S.mode==='h')S.h=v;else if(S.mode==='k')S.k=v;else S.H=v}
 let trackKey='';
-function drawTrack(o){const r=$('#scrub').clientWidth,p=toP(o,val());$('#thumb').style.left=p*r+'px';const sc=$('#scrub');sc.setAttribute('aria-valuenow',Math.round(p*100));sc.setAttribute('aria-valuetext',S.mode==='d'?dist(S.D):size(val()));sc.setAttribute('aria-label',{d:'Distance',h:'Your eye height',t:'Its height'}[S.mode]);
-  const key=[r,S.mode,S.what,S.t,S.k,S.flat,S.mi,S.mode!=='h'&&S.h,S.mode!=='d'&&S.D,o.H,o.max].join();if(key===trackKey)return;trackKey=key;
+function drawTrack(o){const r=$('#scrub').clientWidth,p=toP(o,val());$('#thumb').style.left=p*r+'px';const sc=$('#scrub');sc.setAttribute('aria-valuenow',Math.round(p*100));sc.setAttribute('aria-valuetext',S.mode==='d'?dist(S.D):S.mode==='k'?bendy(S.k):size(val()));sc.setAttribute('aria-label',{d:'Distance',h:'Your eye height',t:'Its height',k:'How much the air bends light'}[S.mode]);
+  const key=[r,S.mode,S.what,S.t,S.mode!=='k'&&S.k,S.flat,S.mi,S.mode!=='h'&&S.h,S.mode!=='d'&&S.D,o.H,o.max].join();if(key===trackKey)return;trackKey=key;
   const{x,W,H}=prep($('#track'));x.save();x.beginPath();x.roundRect(0,0,W,H,6);x.clip();x.fillStyle='rgba(95,224,230,.42)';x.fillRect(0,0,W,H);
-  const fr=q=>{if(S.flat)return 1;const v=fromP(o,q);return S.mode==='d'?fracAt(o,v,S.h):S.mode==='h'?fracAt(o,S.D,v):fracAt(o,S.D,S.h,v)};
+  const fr=q=>{if(S.flat)return 1;const v=fromP(o,q);return S.mode==='d'?fracAt(o,v,S.h):S.mode==='k'?fracAt({...o,R:bigR(v)},S.D,S.h):S.mode==='h'?fracAt(o,S.D,v):fracAt(o,S.D,S.h,v)};
   x.beginPath();x.moveTo(0,0);let a=null,b=null;for(let i=0;i<=W;i++){const q=fr(i/W);x.lineTo(i,q>0?Math.max(1.5,q*H):0);if(S.mode==='d'){if(a===null&&q<.9999)a=i;if(b===null&&q<=0)b=i}else{if(a===null&&q>0)a=i;if(b===null&&q>=.9999)b=i}}x.lineTo(W,0);x.closePath();x.fillStyle='#ffc65c';x.fill();x.restore();
-  const m=$('#marks');m.innerHTML='';if(S.flat){m.innerHTML='<span style="left:0">Shows at any distance</span>';return}
+  const m=$('#marks');m.innerHTML='';if(S.flat){m.innerHTML=`<span style="left:0">${S.mode==='k'?'The flat view leaves the air out':'Shows at any distance'}</span>`;return}
+  if(S.mode==='k'){for(const n in AIR){const e=document.createElement('span');e.textContent=n;m.append(e);const w=e.offsetWidth;e.style.left=clamp(toP(o,AIR[n])*W-w/2,0,W-w)+'px'}return}
   const T={d:['Starts to sink','Gone'],h:['Top shows','All shows'],t:['Shows','']}[S.mode],num=i=>{const v=fromP(o,i/W);return S.mode==='d'?dist(v).replace(/\.\d+/,s=>v/(S.mi?MI:1000)<10?s:''):size(v)};let end=-99;
   [[a,T[0]],[b,T[1]]].forEach(([i,t],n)=>{if(i===null||!t||i===0&&S.mode!=='d'||S.mode==='t'&&n)return;const s=document.createElement('span');s.textContent=t+' '+num(i);m.append(s);const w=s.offsetWidth,l=clamp(i-w/2,0,W-w);if(l<end+10){s.remove();return}s.style.left=l+'px';end=l+w})}
 
 /* ---------- keep the controls in step ---------- */
 const DOWN='<svg width="13" height="13" viewBox="0 0 24 24" stroke-width="3"><path d="M6 9.5l6 6 6-6"/></svg>',BIG='<svg width="20" height="20" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>',SMALL='<svg width="20" height="20" viewBox="0 0 24 24"><path d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/></svg>',PLAY='<svg width="24" height="24" viewBox="0 0 24 24"><path d="M8 5.2v13.600L19 12z"/></svg>',STOP='<svg width="24" height="24" viewBox="0 0 24 24"><path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/></svg>';
-function sync(){const p=place();$('#tiles').innerHTML=['d','h','t'].map(m=>`<button class="tile${m==='t'&&!p.thing?' list':''}" data-m="${m}" aria-pressed="${S.mode===m}"><b></b><span><em></em>${DOWN}</span></button>`).join('');
-  $$('.tile').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='t'&&!p.thing)return open('list');if(S.mode===m)return open(m);stop();S.mode=m;sync()});
+function sync(){const p=place();$('#tiles').innerHTML=['d','h','t','k'].map(m=>`<button class="tile${m==='t'&&!p.thing?' list':''}" data-m="${m}" aria-pressed="${S.mode===m}"><b><i></i>${DOWN}</b><span></span></button>`).join('');
+  $$('.tile').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='t'&&!p.thing)return open('list');if(S.mode===m)return open(m==='k'?'air':m);stop();S.mode=m;if(m==='k'){G.real=A.real;S.real=0;if(S.split<=0)S.split=DEF.split}sync()});S.air=sheet==='air'||S.mode==='k'?1:0;
   $('#subj span').textContent=p.n;$('#whatif').hidden=!S.flat;
   $$('#cseg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.c===S.flat));$$('#sseg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r===S.real));
   $('#mag').setAttribute('aria-label',S.eye?'Zoom in':'See it with no zoom');
@@ -44,8 +45,9 @@ function sync(){const p=place();$('#tiles').innerHTML=['d','h','t'].map(m=>`<but
   $$('[data-full]').forEach(b=>{const on=S.split===(b.dataset.full==='1'?0:1);b.innerHTML=on?SMALL:BIG;b.setAttribute('aria-label',on?'Show both views':b.dataset.full==='1'?'Fill the screen with what you see':'Fill the screen with the side view')});
   poke();save()}
 let need=true;const poke=()=>{need=true};
-function live(o){const t=$$('.tile'),set=(i,a,b)=>{const B=t[i].firstChild,E=t[i].querySelector('em');if(B.textContent!==a)B.textContent=a;if(E.textContent!==b)E.textContent=b};
-  set(0,dist(S.D),S.spot!=null&&o.p.spots?o.p.spots[S.spot].n:'Distance');set(1,size(S.h),'Your eyes');set(2,size(o.H),o.p.thing?'Its height':o.b.n);
+function live(o){const t=$$('.tile'),set=(i,a,b)=>{const B=t[i].querySelector('i'),E=t[i].lastChild;if(B.textContent!==a)B.textContent=a;if(E.textContent!==b)E.textContent=b};
+  set(0,dist(S.D),S.spot!=null&&o.p.spots?o.p.spots[S.spot].n:'Distance');set(1,size(S.h),'Your eyes');set(2,size(o.H),o.p.thing?'Its height':o.b.n);set(3,bendy(S.k),'Air bend');
+  const T=$('#tiles'),key=innerWidth+S.mode+t.map(e=>e.textContent).join();if(T.dataset.key!==key){T.dataset.key=key;T.classList.remove('tight');T.classList.toggle('tight',T.scrollWidth>T.clientWidth+1)}
   const[a,b]=words(o),h=$('#say h1'),q=$('#say p');if(h.textContent!==a)h.textContent=a;if(q.textContent!==b)q.textContent=b}
 let last=0;
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;let mv=false;
@@ -57,7 +59,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;let mv=false
   requestAnimationFrame(frame)}
 const G={},still=matchMedia('(prefers-reduced-motion:reduce)').matches;let tw=null,playing=false,playEnd=1;
 function stop(){if(playing){playing=false;$('#play').innerHTML=PLAY;$('#play').setAttribute('aria-label','Play');save();poke()}}
-function play(){if(playing)return stop();tw=null;const o=solve();playEnd=S.mode==='d'?toP(o,o.gone*1.04):S.mode==='h'?clamp(toP(o,Math.max(eyeFor(S.D,o.z0||.1,o.R)*1.6,30)),0,1):1;if(toP(o,val())>=playEnd-.01)setVal(fromP(o,0));playing=true;$('#play').innerHTML=STOP;$('#play').setAttribute('aria-label','Pause')}
+function play(){if(playing)return stop();tw=null;const o=solve();playEnd=S.mode==='d'?toP(o,o.gone*1.04):S.mode==='h'?clamp(toP(o,Math.max(eyeFor(S.D,o.z0||.1,o.R)*1.6,30)),0,1):S.mode==='k'?toP(o,AIR.Strong):1;if(toP(o,val())>=playEnd-.01)setVal(S.mode==='k'?0:fromP(o,0));playing=true;$('#play').innerHTML=STOP;$('#play').setAttribute('aria-label','Pause')}
 
 /* ---------- choosing things ---------- */
 function stand(i,glide){const p=place(),s=p.spots[i],b=target(),[vx,vy]=p.xy(s.la,s.lo),dx=vx-b.x,dy=vy-b.y,l=Math.hypot(dx,dy),D=arc(s.la,s.lo,b.la,b.lo),h=s.h||(p.spots.some(q=>q.h)?6*FT:S.h);S.spot=i;S.brg=[dx/l,dy/l];if(glide)tw={t:0,a:S.D,b:D,h:h!==S.h?[S.h,h]:null};else{S.D=D;S.h=h}}
@@ -92,12 +94,12 @@ const SHEETS={
       return`<div class="group">${row('Distance',dist(o.D))+row('Your eyes',size(S.h))+row('Its height',size(o.H))+row('Shows',o.vis?size(o.vis):'none')+row('Hidden',o.hid?size(o.hid):'none')}</div><h3>Your horizon</h3><div class="group">${row('How far',dist(o.sH))+row('Below eye level',deg(dipOf(S.h,R)))+row('It stands past that by',o.D>o.sH?dist(o.D-o.sH):"it's closer")}</div><h3>In your view</h3><div class="group">${row('Top above the horizon',deg(angleTo(S.h,S.D,o.z1,R)+dipOf(S.h,R)))+row('Leans away from you',deg(S.D/RE))}</div><h3>Hidden, by how much the air bends light</h3><div class="group">${Object.entries(AIR).map(([n,k])=>row(n,at(k))).join('')}</div><h3>The famous rule</h3><div class="group">${row('8 inches × miles²',size(8*mi*mi*FT/12))+row('Real drop below level',size(dropAt(S.D)))}</div><p class="fine">That rule gives how far the surface falls below a level line at your feet. It isn't how much is hidden, because it leaves out how high your eyes are.</p><p class="fine">Hidden height = R ÷ cos(distance ÷ R − horizon angle) − R. R is Earth's radius, 3,959 miles, made bigger by 1 ÷ (1 − ${+S.k.toFixed(2)}) to allow for the air.</p>`},on(){}},
   air:{t:'How the air bends light',b(){return`<div class="group pad"><div class="seg" id="air">${Object.keys(AIR).map(n=>`<button data-k="${AIR[n]}">${n}</button>`).join('')}</div><input type="range" min="-0.2" max="0.8" step="0.01" value="${S.k}" aria-label="Fine air bending"><p class="fine" id="kt"></p></div>
       <div class="group pad" style="margin-top:12px"><div class="seg" id="how"><button data-b="1">Bend the light</button><button data-b="0">Flatten Earth</button></div><p class="fine" id="ht"></p></div>`},
-    on(){const say=()=>{const o=solve(),d=clamp(hiddenAt(S.h,S.D,RE)-o.z0,0,o.H)-o.hid,q=S.flat?'The flat view leaves the air out.':S.k===0?'No air, so light goes straight.':S.k===.17?'An average day.':S.k===.4?'Warm air over cold water.':S.k<0?'Hot water or ground. Light bends up.':S.k>.6?'Rare. Mirages start around here.':'Set to '+S.k.toFixed(2)+'.';
+    on(){const say=()=>{const o=solve(),d=clamp(hiddenAt(S.h,S.D,RE)-o.z0,0,o.H)-o.hid,q=S.flat?'The flat view leaves the air out.':S.k===0?'No air, so light goes straight.':S.k===.17?'An average day.':S.k===.4?'Warm air over cold water.':S.k<0?'Hot water or ground. Light bends up.':S.k>.6?'Rare. Mirages start around here.':`Light bends ${bendy(S.k)} as much as the Earth curves.`;
         $('#kt').innerHTML=q+(S.flat||S.k===0?'':Math.abs(d)<.03?' It makes no difference to this view.':d>0?` You see ${span('see',size(d)+' more')} than you would with no air.`:` You see ${span('hid',size(-d)+' less')} than you would with no air.`);
         $('#ht').textContent=S.bent?'What really happens. Earth stays the same and light curves over it. The pink dashes are the straight path, with no air.':'A shortcut calculators use. Light is drawn straight, so Earth has to look flatter. The white dashes are the real Earth. Same answer.';
         $$('#air button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.k===S.k));$$('#how button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.b===S.bent));poke();save()};say();
       const r=$('#sheet input[type=range]');r.oninput=()=>{S.k=+(+r.value).toFixed(2);say()};$$('#air button').forEach(b=>b.onclick=()=>{S.k=+b.dataset.k;r.value=S.k;say()});$$('#how button').forEach(b=>b.onclick=()=>{S.bent=+b.dataset.b;say()})}},
-  more:{t:'Options',b(){const k=Object.entries(AIR).find(([,v])=>v===S.k);return`<div class="group">${line('id="goair"','How the air bends light','',k?k[0]:S.k.toFixed(2))}<button class="line" role="switch" data-sw="xray" aria-checked="${!!S.xray}"><span class="tx">Show the hidden part</span><i class="sw"></i></button><button class="line" role="switch" data-sw="met" aria-checked="${!S.mi}"><span class="tx">Metric</span><i class="sw"></i></button></div>
+  more:{t:'Options',b(){const k=Object.entries(AIR).find(([,v])=>v===S.k);return`<div class="group">${line('id="goair"','How the air bends light','',k?k[0]:bendy(S.k))}<button class="line" role="switch" data-sw="xray" aria-checked="${!!S.xray}"><span class="tx">Show the hidden part</span><i class="sw"></i></button><button class="line" role="switch" data-sw="met" aria-checked="${!S.mi}"><span class="tx">Metric</span><i class="sw"></i></button></div>
       <div class="group" style="margin-top:14px">${line('id="nums"','All the numbers')+line('id="link"','Copy a link to this view')+line('id="fresh"','Start over')}<button class="line" id="ver"><span class="tx"><span id="verT"></span><small id="verS"></small></span></button></div>
       <p class="fine">Building heights and places are real. The small buildings around them, and the outlines of Catalina and Canigou, are stand-ins. This assumes open, calm water the whole way.</p>`},
     on(){$('#goair').onclick=()=>open('air');
@@ -105,8 +107,8 @@ const SHEETS={
       $('#nums').onclick=()=>open('nums');$('#link').onclick=()=>{close();save();const u=location.href;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('Link copied'),()=>toast("Couldn't copy. Use the address bar."))};
       $('#fresh').onclick=()=>{close();const m=S.mi;S={...DEF,mi:m};choose('chi')};$('#ver').onclick=()=>checkNew(true);showVer()}}
 };
-function open(k){stop();const s=SHEETS[k],e=$('#sheet');if(!sheet)from=document.activeElement;sheet=k;S.air=k==='air'?1:0;if(S.air&&(S.split<=0||S.real)){if(S.split<=0)S.split=DEF.split;G.real=A.real;S.real=0;sync()}$('#scrim').classList.toggle('clear',!!S.air);poke();if(tw){S.D=tw.b;if(tw.h)S.h=tw.h[1];tw=null;poke()}e.querySelector('h2').textContent=s.t;const b=e.querySelector('.body');b.innerHTML=s.b(solve());b.scrollTop=0;s.on();e.style.transform='';e.classList.add('on');$('#scrim').classList.add('on');e.focus({preventScroll:true})}
-function close(){if(!sheet)return;sheet=null;S.air=0;$('#sheet').classList.remove('on');$('#sheet').style.transform='';$('#scrim').classList.remove('on');if(document.activeElement)document.activeElement.blur();if(from&&from.isConnected)from.focus({preventScroll:true});poke()}
+function open(k){stop();const s=SHEETS[k],e=$('#sheet');if(!sheet)from=document.activeElement;sheet=k;S.air=k==='air'||S.mode==='k'?1:0;if(S.air&&(S.split<=0||S.real)){if(S.split<=0)S.split=DEF.split;G.real=A.real;S.real=0;sync()}$('#scrim').classList.toggle('clear',!!S.air);poke();if(tw){S.D=tw.b;if(tw.h)S.h=tw.h[1];tw=null;poke()}e.querySelector('h2').textContent=s.t;const b=e.querySelector('.body');b.innerHTML=s.b(solve());b.scrollTop=0;s.on();e.style.transform='';e.classList.add('on');$('#scrim').classList.add('on');e.focus({preventScroll:true})}
+function close(){if(!sheet)return;sheet=null;S.air=S.mode==='k'?1:0;$('#sheet').classList.remove('on');$('#sheet').style.transform='';$('#scrim').classList.remove('on');if(document.activeElement)document.activeElement.blur();if(from&&from.isConnected)from.focus({preventScroll:true});poke()}
 let tt;function toast(m,act,fn,ms){const t=$('#toast');t.firstChild.textContent=m;const b=t.lastChild;b.hidden=!act;b.textContent=act||'';b.onclick=()=>{t.classList.remove('on');fn&&fn()};t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms||(act?5000:2600))}
 
 /* ---------- saving ---------- */
@@ -115,10 +117,10 @@ function save(){clearTimeout(st);st=setTimeout(saveNow,250)}
 function saveNow(){try{localStorage.setItem('curve-calc',JSON.stringify(S))}catch{}const q=new URLSearchParams();for(const k of KEYS)if(S[k]!=null&&!(k==='H'&&!place().thing))q.set(k,typeof S[k]==='number'?+S[k].toFixed(k==='D'?0:3):S[k]);if(S.brg)q.set('brg',S.brg.map(v=>v.toFixed(4)).join('_'));try{history.replaceState(null,'','#'+q)}catch{}}
 function restore(){let s={};try{s=JSON.parse(localStorage.getItem('curve-calc'))||{}}catch{}const q=new URLSearchParams(location.hash.slice(1));if(q.get('what')){s={...s,spot:null,brg:null};for(const k of KEYS)if(q.has(k))s[k]=['what','mode'].includes(k)?q.get(k):+q.get(k);if(q.has('brg'))s.brg=q.get('brg').split('_').map(Number)}
   const ok=(v,a,b)=>typeof v==='number'&&v>=a&&v<=b;S={...DEF};if(!ALL.some(p=>p.id===s.what)){choose('chi');return}
-  S.what=s.what;const p=place();if(ok(s.t,0,p.b.length-1))S.t=s.t|0;if(ok(s.h,.01,4e5))S.h=s.h;if(ok(s.H,.05,4e5))S.H=s.H;else if(p.thing)S.H=p.H;if(ok(s.k,-1,.95))S.k=s.k;if('dht'.includes(s.mode)&&s.mode)S.mode=s.mode;if(!p.thing&&S.mode==='t')S.mode='d';
+  S.what=s.what;const p=place();if(ok(s.t,0,p.b.length-1))S.t=s.t|0;if(ok(s.h,.01,4e5))S.h=s.h;if(ok(s.H,.05,4e5))S.H=s.H;else if(p.thing)S.H=p.H;if(ok(s.k,-1,.95))S.k=s.k;if('dhtk'.includes(s.mode)&&s.mode)S.mode=s.mode;if(!p.thing&&S.mode==='t')S.mode='d';
   for(const k of['flat','real','eye','xray','bent'])if(s[k]===0||s[k]===1)S[k]=s[k];if(typeof s.mi==='boolean')S.mi=s.mi;if(ok(s.split,0,1))S.split=s.split;
   if(p.spots)stand(ok(s.spot,0,p.spots.length-1)&&s.spot!=null?s.spot:p.at);if(ok(s.h,.01,4e5))S.h=s.h;
-  if(ok(s.D,1,9e6)){if(s.spot==null)S.spot=null;S.D=s.D}else if(p.thing)S.D=p.D;if(s.spot==null&&Array.isArray(s.brg)&&s.brg.length===2&&s.brg.every(isFinite)&&Math.hypot(...s.brg)>.5)S.brg=s.brg;Object.assign(A,{flat:S.flat,real:S.real,eye:S.eye,bent:S.bent});sync()}
+  if(ok(s.D,1,9e6)){if(s.spot==null)S.spot=null;S.D=s.D}else if(p.thing)S.D=p.D;if(s.spot==null&&Array.isArray(s.brg)&&s.brg.length===2&&s.brg.every(isFinite)&&Math.hypot(...s.brg)>.5)S.brg=s.brg;Object.assign(A,{flat:S.flat,real:S.real,eye:S.eye,bent:S.bent});sync();A.air=S.air}
 
 /* ---------- touch, mouse, keys ---------- */
 function start(){
