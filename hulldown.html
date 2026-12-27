@@ -63,6 +63,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 .tile svg{flex:none;display:none;opacity:.8}
 .tile[aria-pressed=true]{background:rgba(255,255,255,.12);color:#fff}
 .tile[aria-pressed=true] svg,.tile.list svg{display:block}
+#airnote{margin:-3px 4px 2px;text-align:center;font-size:13px;line-height:1.4;color:var(--dim);font-variant-numeric:tabular-nums;text-wrap:balance;grid-column:1/-1}
 #run{display:flex;align-items:center;gap:14px;padding:0 4px}
 #play{flex:none;width:50px;height:50px;border-radius:50%;background:#fff;color:#0b1226;display:grid;place-items:center;transition:transform .2s var(--ease)}
 #play:active{transform:scale(.93)}
@@ -113,7 +114,7 @@ input[type=range]{width:100%;height:34px;margin:8px 0 0;accent-color:var(--sun);
 #toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
 #toast button{color:var(--sun);font-weight:600;min-height:44px}
 
-#tiles.tight .tile{min-width:71px;padding:8px 6px 9px}#tiles.tight b{font-size:17px;gap:1px}#tiles.tight span{font-size:12px}
+.tile:last-child{min-width:82px}#tiles.tight{gap:0}#tiles.tight .tile{min-width:71px;padding:8px 6px 9px}#tiles.tight b{font-size:17px;gap:1px}#tiles.tight span{font-size:11.5px;letter-spacing:-.01em}
 @media (max-width:359px){#dock{padding-left:8px;padding-right:8px}#tiles.tight .tile{min-width:65px;padding:8px 4px 9px}#tiles.tight{gap:1px}.seg button{padding:0 11px}}
 @media (min-width:700px),(orientation:landscape){
   :root{--top:calc(env(safe-area-inset-top,0px) + 16px)}
@@ -127,7 +128,7 @@ input[type=range]{width:100%;height:34px;margin:8px 0 0;accent-color:var(--sun);
   .body{padding-bottom:22px}
 }
 @media (min-width:1000px){#say h1{font-size:27px}#say p{font-size:17px}.tile b{font-size:26px}}
-@media (orientation:landscape) and (max-height:480px){#dock{padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom,0px))}.tile{padding:4px 10px}.tile b{font-size:19px}#say h1{font-size:19px}#say p{font-size:14px}}
+@media (orientation:landscape) and (max-height:480px){#dock{padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom,0px))}.tile{padding:4px 8px}.tile b{font-size:19px}#say h1{font-size:19px}#say p{font-size:14px}}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
 body.konly #say,body.konly #why{top:calc(var(--top) + 54px)}
 @media (min-width:700px),(orientation:landscape){body.konly #why{top:var(--top)}}
@@ -163,6 +164,7 @@ body.konly #say,body.konly #why{top:calc(var(--top) + 54px)}
       <button id="play" aria-label="Play"></button>
       <div id="scrub" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100"><canvas id="track"></canvas><div id="marks"></div><div id="thumb"></div></div>
     </div>
+    <p id="airnote" hidden></p>
   </footer>
 </div>
 <div id="scrim"></div>
@@ -172,6 +174,9 @@ body.konly #say,body.konly #why{top:calc(var(--top) + 54px)}
 /* ---------- the math. Lengths in metres, angles in radians ---------- */
 const RE=6371000,D2R=Math.PI/180,hav=x=>{const s=Math.sin(x/2);return 2*s*s};// hav = 1 - cos, without losing small numbers
 // Air bends light down a little. Drawing Earth slightly bigger, by 1/(1-k), gives the same answer with straight lines
+// What the bend means in real air at 15 C and normal pressure. Light bends because the refractive index falls with height, k = -R x dn/dz.
+// Temperature sets how fast it falls: k = 503 x P / T^2 x (0.0343 + dT/dz), P in millibars, T in kelvin
+const N0=1.000277,indexAt=(k,z)=>N0-k*z/RE,warmBy=(k,z)=>(k/(503*1013.25/288.15**2)-.0343)*z;// degrees C over z metres
 const bigR=k=>RE/(1-Math.min(k,.95));
 const dipOf=(h,R)=>Math.atan(Math.sqrt(h*(2*R+h))/R);// how far around the Earth your horizon is
 const horizonOf=(h,R)=>R*dipOf(h,R);
@@ -281,7 +286,7 @@ function tag(x,t,cx,cy,W,color='#fff',al='center',wt=600){x.font=`${wt} 13px ${F
 /* ---------- from the side ---------- */
 let side={};
 function drawSide(o){const{x,W,H}=prep($('#cS'));if(W<20||H<20)return;
-  const stack=$('#pS').offsetWidth>=innerWidth-2,top=(stack?$('#subj').getBoundingClientRect().bottom+(S.flat?48:14):$('#subj').getBoundingClientRect().bottom+(S.flat?60:40))+22,bot=H-(stack?66:86);
+  const stack=$('#pS').offsetWidth>=innerWidth-2,top=(stack?$('#subj').getBoundingClientRect().bottom+(S.flat?48:$('#pS').clientHeight<270?4:14):$('#subj').getBoundingClientRect().bottom+(S.flat?60:40))+22,bot=H-(stack?62:86);
   const pl=Math.max(40,W*.09),pr=Math.max(46,W*.09),tips=Math.max(...SH[o.b.sh].flat().map(p=>p[1])),zMax=Math.max(o.z0+o.H*tips,o.h)*1.02,stage=lerp(o.max,Math.min(o.max,o.D*1.16),A.air),kx=(W-pl-pr)/stage;
   const drop=RE*hav(stage/RE),kS=Math.max(kx,(Math.max(bot-top,40))/(zMax+drop)),ky=Math.exp(lerp(Math.log(kS),Math.log(kx),A.real));
   const y0=lerp(top+zMax*kS,top+(bot-top)*.45,A.real),un=1/Math.max(1-A.flat,1e-7),R=o.R*un,R0=RE*un;
@@ -370,6 +375,9 @@ const com=n=>Math.round(n).toLocaleString('en-US'),one=n=>String(+n.toFixed(1));
 function size(m){if(S.mi){const f=m/FT;return f<.95?Math.max(1,Math.round(f*12))+' in':f<20?one(f)+' ft':com(f)+' ft'}return m<1?Math.max(1,Math.round(m*100))+' cm':m<20?one(m)+' m':com(m)+' m'}
 function dist(m){const d=m/(S.mi?MI:1000);return(d<.1?d.toFixed(2):d<100?one(d):com(d))+(S.mi?' mi':' km')}
 const Cap=s=>s[0].toUpperCase()+s.slice(1),span=(c,t)=>`<b class="${c}">${t}</b>`,esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt()+';');
+// the air in real units: refractive index at the water and higher up, and the temperature change that does it
+function airFacts(){const z=S.mi?100*FT:100,c=warmBy(S.k,z)*(S.mi?1.8:1),n=v=>v.toFixed(7);return{up:S.mi?'100 ft':'100 m',a:n(N0),b:n(indexAt(S.k,z)),t:Math.abs(c)<.05?'the same temperature':`${Math.abs(c).toFixed(1)}°${S.mi?'F':'C'} ${c>0?'warmer':'cooler'}`}}
+const airSays=()=>{const f=airFacts();return`Refractive index ${f.a} at the water, ${f.b} at ${f.up} up, where it's ${f.t}`.replace(/(\d) (ft|m)\b/g,'$1\u00a0$2')};
 const amt=m=>m>0?size(m):'nothing';
 function words(o){return say2(o).map(s=>s.replace(/(\d) (ft|in|mi|km|cm|m)\b/g,'$1\u00a0$2'))}
 function say2(o){const n=o.b.the,p=o.f*100;
@@ -407,15 +415,16 @@ function sync(){const p=place();$('#tiles').innerHTML=['d','h','t','k'].map(m=>`
   $('#subj span').textContent=p.n;$('#whatif').hidden=!S.flat;
   $$('#cseg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.c===S.flat));$$('#sseg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r===S.real));
   $('#mag').setAttribute('aria-label',S.eye?'Zoom in':'See it with no zoom');
-  const v=innerWidth>=700||innerWidth>innerHeight;$('#pS').style.flex=`${S.split} 1 0`;$('#pK').style.flex=`${1-S.split} 1 0`;$('#pS').hidden=S.split<=0;$('#pK').hidden=S.split>=1;const g=$('#grip');g.hidden=S.split<=0||S.split>=1;g.style.top=v?0:S.split*100+'%';g.style.left=v?S.split*100+'%':0;
+  const v=innerWidth>=700||innerWidth>innerHeight,sp=!v&&S.mode==='k'&&S.split===DEF.split?.51:S.split;$('#pS').style.flex=`${sp} 1 0`;$('#pK').style.flex=`${1-sp} 1 0`;$('#pS').hidden=S.split<=0;$('#pK').hidden=S.split>=1;const g=$('#grip');g.hidden=S.split<=0||S.split>=1;g.style.top=v?0:sp*100+'%';g.style.left=v?sp*100+'%':0;
   document.body.classList.toggle('konly',S.split<=0);const mid=v&&S.split>0?S.split*50+'%':'50%';$('#subj').style.left=$('#whatif').style.left=mid;
   $$('[data-full]').forEach(b=>{const on=S.split===(b.dataset.full==='1'?0:1);b.innerHTML=on?SMALL:BIG;b.setAttribute('aria-label',on?'Show both views':b.dataset.full==='1'?'Fill the screen with what you see':'Fill the screen with the side view')});
   poke();save()}
 let need=true;const poke=()=>{need=true};
 function live(o){const t=$$('.tile'),set=(i,a,b)=>{const B=t[i].querySelector('i'),E=t[i].lastChild;if(B.textContent!==a)B.textContent=a;if(E.textContent!==b)E.textContent=b};
-  set(0,dist(S.D),S.spot!=null&&o.p.spots?o.p.spots[S.spot].n:'Distance');set(1,size(S.h),'Your eyes');set(2,size(o.H),o.p.thing?'Its height':o.b.n);set(3,bendy(S.k),'Air bend');
+  set(0,dist(S.D),S.spot!=null&&o.p.spots?o.p.spots[S.spot].n:'Distance');set(1,size(S.h),'Your eyes');set(2,size(o.H),o.p.thing?'Its height':o.b.n);set(3,bendy(S.k),'Light bend');
+  const N=$('#airnote'),x=airSays();N.hidden=S.mode!=='k'||!!S.flat;if(N.textContent!==x)N.textContent=x
   const T=$('#tiles'),key=innerWidth+S.mode+t.map(e=>e.textContent).join();if(T.dataset.key!==key){T.dataset.key=key;T.classList.remove('tight');T.classList.toggle('tight',T.scrollWidth>T.clientWidth+1)}
-  const[a,b]=words(o),h=$('#say h1'),q=$('#say p');if(h.textContent!==a)h.textContent=a;if(q.textContent!==b)q.textContent=b}
+  const[a,b]=words(o),h=$('#say h1'),q=$('#say p');if(h.textContent!==a)h.textContent=a;if(q.textContent!==b)q.textContent=b;q.hidden=$('#pK').clientHeight<245&&S.split<1}
 let last=0;
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;let mv=false;
   for(const k in A){if(A[k]!==S[k]){const st=dt/.65;G[k]=clamp((G[k]??A[k])+(S[k]?st:-st),0,1);const q=G[k];A[k]=still?S[k]:q<=0||q>=1?S[k]:q*q*(3-2*q);if(still)G[k]=S[k];mv=true}}
@@ -458,12 +467,13 @@ const SHEETS={
       const at=k=>1-fracAt({...o,R:bigR(k)},S.D,S.h),b=S.h<20*FT?20*FT:S.h*2;
       s+=`<h3>Checking a real photo</h3><p><b>Get your height right.</b> With your eyes at ${size(b)} instead, ${amt((1-fracAt(o,S.D,b))*o.H)} would be hidden.</p><p><b>Zoom doesn't bring it back.</b> It makes the top bigger. The bottom is still behind water.</p><p><b>Expect a range.</b> Air bends light, and it changes by the hour. With no bending, ${amt(at(0)*o.H)} would be hidden. With strong bending, ${amt(at(.4)*o.H)}.</p><button class="soft" id="see">Watch the light bend</button><button class="soft" id="nums">All the numbers</button>`;return s},on(){$('#nums').onclick=()=>open('nums');$('#see').onclick=()=>open('air')}},
   nums:{t:'All the numbers',b(o){const mi=o.D/MI,at=k=>{const h=clamp(hiddenAt(S.h,S.D,bigR(k))-o.z0,0,o.H);return h>=o.H?'all of it':h<=0?'none':size(h)},deg=a=>(a/D2R).toFixed(3)+'°',R=o.R;
-      return`<div class="group">${row('Distance',dist(o.D))+row('Your eyes',size(S.h))+row('Its height',size(o.H))+row('Shows',o.vis?size(o.vis):'none')+row('Hidden',o.hid?size(o.hid):'none')}</div><h3>Your horizon</h3><div class="group">${row('How far',dist(o.sH))+row('Below eye level',deg(dipOf(S.h,R)))+row('It stands past that by',o.D>o.sH?dist(o.D-o.sH):"it's closer")}</div><h3>In your view</h3><div class="group">${row('Top above the horizon',deg(angleTo(S.h,S.D,o.z1,R)+dipOf(S.h,R)))+row('Leans away from you',deg(S.D/RE))}</div><h3>Hidden, by how much the air bends light</h3><div class="group">${Object.entries(AIR).map(([n,k])=>row(n,at(k))).join('')}</div><h3>The famous rule</h3><div class="group">${row('8 inches × miles²',size(8*mi*mi*FT/12))+row('Real drop below level',size(dropAt(S.D)))}</div><p class="fine">That rule gives how far the surface falls below a level line at your feet. It isn't how much is hidden, because it leaves out how high your eyes are.</p><p class="fine">Hidden height = R ÷ cos(distance ÷ R − horizon angle) − R. R is Earth's radius, 3,959 miles, made bigger by 1 ÷ (1 − ${+S.k.toFixed(2)}) to allow for the air.</p>`},on(){}},
+      return`<div class="group">${row('Distance',dist(o.D))+row('Your eyes',size(S.h))+row('Its height',size(o.H))+row('Shows',o.vis?size(o.vis):'none')+row('Hidden',o.hid?size(o.hid):'none')}</div><h3>Your horizon</h3><div class="group">${row('How far',dist(o.sH))+row('Below eye level',deg(dipOf(S.h,R)))+row('It stands past that by',o.D>o.sH?dist(o.D-o.sH):"it's closer")}</div><h3>In your view</h3><div class="group">${row('Top above the horizon',deg(angleTo(S.h,S.D,o.z1,R)+dipOf(S.h,R)))+row('Leans away from you',deg(S.D/RE))}</div><h3>Hidden, by how much the air bends light</h3><div class="group">${Object.entries(AIR).map(([n,k])=>row(n,at(k))).join('')}</div><h3>The air right now</h3><div class="group">${(f=>row('Light bends',bendy(S.k)+' of the curve')+row('Surveyors call it','k = '+S.k.toFixed(2))+row('Index at the water',f.a)+row('Index '+f.up+' up',f.b)+row('Air '+f.up+' up is',f.t))(airFacts())}</div><h3>The famous rule</h3><div class="group">${row('8 inches × miles²',size(8*mi*mi*FT/12))+row('Real drop below level',size(dropAt(S.D)))}</div><p class="fine">That rule gives how far the surface falls below a level line at your feet. It isn't how much is hidden, because it leaves out how high your eyes are.</p><p class="fine">Hidden height = R ÷ cos(distance ÷ R − horizon angle) − R. R is Earth's radius, 3,959 miles, made bigger by 1 ÷ (1 − ${+S.k.toFixed(2)}) to allow for the air.</p>`},on(){}},
   air:{t:'How the air bends light',b(){return`<div class="group pad"><div class="seg" id="air">${Object.keys(AIR).map(n=>`<button data-k="${AIR[n]}">${n}</button>`).join('')}</div><input type="range" min="-0.2" max="0.8" step="0.01" value="${S.k}" aria-label="Fine air bending"><p class="fine" id="kt"></p></div>
-      <div class="group pad" style="margin-top:12px"><div class="seg" id="how"><button data-b="1">Bend the light</button><button data-b="0">Flatten Earth</button></div><p class="fine" id="ht"></p></div>`},
+      <div class="group pad" style="margin-top:12px"><div class="seg" id="how"><button data-b="1">Bend the light</button><button data-b="0">Flatten Earth</button></div><p class="fine" id="ht"></p></div><p class="fine" id="ix"></p>`},
     on(){const say=()=>{const o=solve(),d=clamp(hiddenAt(S.h,S.D,RE)-o.z0,0,o.H)-o.hid,q=S.flat?'The flat view leaves the air out.':S.k===0?'No air, so light goes straight.':S.k===.17?'An average day.':S.k===.4?'Warm air over cold water.':S.k<0?'Hot water or ground. Light bends up.':S.k>.6?'Rare. Mirages start around here.':`Light bends ${bendy(S.k)} as much as the Earth curves.`;
         $('#kt').innerHTML=q+(S.flat||S.k===0?'':Math.abs(d)<.03?' It makes no difference to this view.':d>0?` You see ${span('see',size(d)+' more')} than you would with no air.`:` You see ${span('hid',size(-d)+' less')} than you would with no air.`);
         $('#ht').textContent=S.bent?'What really happens. Earth stays the same and light curves over it. The pink dashes are the straight path, with no air.':'A shortcut calculators use. Light is drawn straight, so Earth has to look flatter. The white dashes are the real Earth. Same answer.';
+        $('#ix').textContent=`${airSays()}. Every bit of air has nearly the same refractive index. Light bends because the index changes as you go up, so that change is what the slider sets. Surveyors call this k, and ${bendy(S.k)} is k = ${S.k.toFixed(2)}. Temperatures assume ${S.mi?'59°F':'15°C'} air at sea level.`;
         $$('#air button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.k===S.k));$$('#how button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.b===S.bent));poke();save()};say();
       const r=$('#sheet input[type=range]');r.oninput=()=>{S.k=+(+r.value).toFixed(2);say()};$$('#air button').forEach(b=>b.onclick=()=>{S.k=+b.dataset.k;r.value=S.k;say()});$$('#how button').forEach(b=>b.onclick=()=>{S.bent=+b.dataset.b;say()})}},
   more:{t:'Options',b(){const k=Object.entries(AIR).find(([,v])=>v===S.k);return`<div class="group">${line('id="goair"','How the air bends light','',k?k[0]:bendy(S.k))}<button class="line" role="switch" data-sw="xray" aria-checked="${!!S.xray}"><span class="tx">Show the hidden part</span><i class="sw"></i></button><button class="line" role="switch" data-sw="met" aria-checked="${!S.mi}"><span class="tx">Metric</span><i class="sw"></i></button></div>
@@ -520,7 +530,7 @@ function start(){
 
 /* ---------- always run the newest version ---------- */
 // build.py stamps the version here and in versions.json. If they differ, this page is an old copy.
-const VER={"v": "cv-20261227-173731", "at": 1798393051000};
+const VER={"v": "cv-20261227-175926", "at": 1798394366000};
 let newer=null,touched=false,askedAt=0;addEventListener('pointerdown',()=>{touched=true},true);
 const upNote=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k);v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v);return sessionStorage.getItem(k)}catch{return null}};
 async function latest(){const r=await fetch('versions.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const n=(await r.json()).hulldown;return n&&n.at>VER.at?n:null}

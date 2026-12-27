@@ -1,6 +1,9 @@
 /* ---------- the math. Lengths in metres, angles in radians ---------- */
 const RE=6371000,D2R=Math.PI/180,hav=x=>{const s=Math.sin(x/2);return 2*s*s};// hav = 1 - cos, without losing small numbers
 // Air bends light down a little. Drawing Earth slightly bigger, by 1/(1-k), gives the same answer with straight lines
+// What the bend means in real air at 15 C and normal pressure. Light bends because the refractive index falls with height, k = -R x dn/dz.
+// Temperature sets how fast it falls: k = 503 x P / T^2 x (0.0343 + dT/dz), P in millibars, T in kelvin
+const N0=1.000277,indexAt=(k,z)=>N0-k*z/RE,warmBy=(k,z)=>(k/(503*1013.25/288.15**2)-.0343)*z;// degrees C over z metres
 const bigR=k=>RE/(1-Math.min(k,.95));
 const dipOf=(h,R)=>Math.atan(Math.sqrt(h*(2*R+h))/R);// how far around the Earth your horizon is
 const horizonOf=(h,R)=>R*dipOf(h,R);

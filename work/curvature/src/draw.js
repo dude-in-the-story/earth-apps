@@ -31,7 +31,7 @@ function tag(x,t,cx,cy,W,color='#fff',al='center',wt=600){x.font=`${wt} 13px ${F
 /* ---------- from the side ---------- */
 let side={};
 function drawSide(o){const{x,W,H}=prep($('#cS'));if(W<20||H<20)return;
-  const stack=$('#pS').offsetWidth>=innerWidth-2,top=(stack?$('#subj').getBoundingClientRect().bottom+(S.flat?48:14):$('#subj').getBoundingClientRect().bottom+(S.flat?60:40))+22,bot=H-(stack?66:86);
+  const stack=$('#pS').offsetWidth>=innerWidth-2,top=(stack?$('#subj').getBoundingClientRect().bottom+(S.flat?48:$('#pS').clientHeight<270?4:14):$('#subj').getBoundingClientRect().bottom+(S.flat?60:40))+22,bot=H-(stack?62:86);
   const pl=Math.max(40,W*.09),pr=Math.max(46,W*.09),tips=Math.max(...SH[o.b.sh].flat().map(p=>p[1])),zMax=Math.max(o.z0+o.H*tips,o.h)*1.02,stage=lerp(o.max,Math.min(o.max,o.D*1.16),A.air),kx=(W-pl-pr)/stage;
   const drop=RE*hav(stage/RE),kS=Math.max(kx,(Math.max(bot-top,40))/(zMax+drop)),ky=Math.exp(lerp(Math.log(kS),Math.log(kx),A.real));
   const y0=lerp(top+zMax*kS,top+(bot-top)*.45,A.real),un=1/Math.max(1-A.flat,1e-7),R=o.R*un,R0=RE*un;

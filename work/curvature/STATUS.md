@@ -8,7 +8,8 @@ Last updated December 27, 2026.
 - **Set your own:** building, cargo ship, sailboat, lighthouse, wind turbine, mountain, person
 - **Side view:** drag it to change the distance, drag yourself to change your height, stretched or true scale
 - **Your view:** drag, pinch, tap a building, or see it with no zoom
-- **Air:** a tile, so the bottom slider bends the light live, plus a sheet with the light path drawn over the real Earth, or the Earth flattened instead
+- **The air in real units:** refractive index at the water and 100 ft up, and the temperature change behind it
+- **Light bend:** a tile, so the bottom slider bends the light live, plus a sheet with the light path drawn over the real Earth, or the Earth flattened instead
 - **Curved or flat**, metric, all the numbers, a link to share
 - **Updates:** checks for a newer version, like the other apps
 
@@ -34,6 +35,7 @@ Last updated December 27, 2026.
 - Assumes open, calm water the whole way. Land, waves and haze aren't modeled.
 - Air bending is one number for the whole path. Real air varies, and mirages aren't drawn.
 - The flat what-if leaves the air out.
+- The refractive index and temperature note assumes 15 C air at sea level pressure, and the same change per foot all the way up.
 - Earth is treated as a sphere. That moves long distances by a fraction of a percent.
 - The small buildings and the outlines of Catalina and Canigou are stand-ins. The named heights are real.
 - Floors are counted as if they were all the same height.

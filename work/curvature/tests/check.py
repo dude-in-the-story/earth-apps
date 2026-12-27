@@ -39,6 +39,8 @@ with page() as g:
     m = []
     for h, s, k in ((1.83, 53e3, .17), (1.83, 53e3, .4), (150, 252e3, .17)): m.append((round(bend(h, s, k, 3000), 1), round(ev(f'__cv.rayZ({h},-__cv.dipOf({h},__cv.bigR({k})),{s},__cv.bigR({k}))'), 1), round(ev(f'__cv.hiddenAt({h},{s},__cv.bigR({k}))'), 1)))
     ok('Drawn light path matches a ray walked over the real Earth, metres', all(abs(a - b) < max(1.5, a * .01) and abs(b - c) < .1 for a, b, c in m), m)
+    ok('Normal bend is what the standard atmosphere gives, 6.5 C cooler per km', abs(ev('__cv.warmBy(.17,1000)') + 6.5) < .3, ev('__cv.warmBy(.17,1000)'))
+    a = (1.000277 - ev('__cv.indexAt(.17,100)')) / 100 * RE; ok('Index drop times Earth radius gives the bend back', abs(a - .17) < 1e-6, a)
     ok('Flat math: a line of sight to eye level is level', abs(ev('__cv.angleTo(100,50000,100,1e14)')) < 1e-9)
     ok('Going under and rising to see it agree', ev("(()=>{const f=__cv,R=f.bigR(.17),D=f.goneAt(2,300,R);return Math.abs(f.eyeFor(D,300,R)-2)<1e-3&&Math.abs(f.hiddenAt(2,D,R)-300)<.01})()"))
     st = lambda: ev('({...__cv.S})')
@@ -64,9 +66,10 @@ with page() as g:
     for wd in (390, 360, 320):
         g.set_viewport_size({'width': wd, 'height': 640}); g.wait_for_timeout(300); x = ev("['#mag','#cseg','#pK .br'].map(q=>{const r=document.querySelector(q).getBoundingClientRect();return[Math.round(r.left),Math.round(r.right)]})"); ok(f'Bottom row fits a {wd} px phone', x[0][1] <= x[1][0] and x[1][1] <= x[2][0], x)
     g.set_viewport_size({'width': 390, 'height': 844}); tap('#subj'); tap('#sheet [data-id=chi]'); tap('.tile[data-m=k]'); g.wait_for_timeout(900); b = g.locator('#scrub').bounding_box(); a = ev('__cv.solve().hid')
-    g.mouse.click(b['x'] + b['width'] * .603, b['y'] + 18); g.wait_for_timeout(200); s = st(); ok('Air tile: the slider bends the light, and catches on Strong', s['k'] == .4 and ev('__cv.solve().hid') < a, (s['k'], a, ev('__cv.solve().hid')))
-    ok('Air tile: named stops under the slider', g.inner_text('#marks').split() == ['None', 'Normal', 'Strong'], g.inner_text('#marks')); tap('#play'); g.wait_for_timeout(400); tap('#play'); ok('Air tile: play sweeps up from none', 0 < st()['k'] < .2, st()['k'])
-    tap('.tile[data-m=k]'); ok('Air tile: tap again for the details', g.is_visible('#how')); tap('#sheet .done'); tap('.tile[data-m=d]'); g.wait_for_timeout(900); ok('Leaving it restores the side view', ev('__cv.A.air') == 0)
+    g.mouse.click(b['x'] + b['width'] * .603, b['y'] + 18); g.wait_for_timeout(200); s = st(); ok('Light bend: the slider bends the light, and catches on Strong', s['k'] == .4 and ev('__cv.solve().hid') < a, (s['k'], a, ev('__cv.solve().hid')))
+    ok('Light bend: index and temperature note', all(w in g.inner_text('#airnote') for w in ('1.0002770', '1.0002751', '1.7°F warmer')), g.inner_text('#airnote'))
+    ok('Light bend: named stops under the slider', g.inner_text('#marks').split() == ['None', 'Normal', 'Strong'], g.inner_text('#marks')); tap('#play'); g.wait_for_timeout(400); tap('#play'); ok('Light bend: play sweeps up from none', 0 < st()['k'] < .2, st()['k'])
+    tap('.tile[data-m=k]'); ok('Light bend: tap again for the details', g.is_visible('#how')); tap('#sheet .done'); tap('.tile[data-m=d]'); g.wait_for_timeout(900); ok('Leaving it restores the side view', ev('__cv.A.air') == 0)
     for wd, hh in ((390, 6), (360, 6), (320, 6), (390, 35000), (360, 35000)):
         ev('h=>{__cv.S.h=h*__cv.FT;__cv.S.mode="h";__cv.sync()}', hh); g.set_viewport_size({'width': wd, 'height': 740}); g.wait_for_timeout(200); x = ev("[...document.querySelectorAll('.tile')].map(t=>{const r=document.createRange();r.selectNodeContents(t.firstChild);const l=t.lastChild;return[t.getBoundingClientRect().right,r.getBoundingClientRect().right,l.scrollWidth>l.clientWidth&&/eyes|bend/.test(l.textContent)]})"); ok(f'Four numbers fit a {wd} px phone at {hh} ft, labels too', all(b <= a + .5 and not c for a, b, c in x) and x[-1][0] <= wd, x)
     g.set_viewport_size({'width': 390, 'height': 844}); ev('(()=>{__cv.S.h=10668;__cv.poke()})()'); g.wait_for_timeout(200); x = ev('[__cv.view.hits.find(h=>h.i===__cv.S.t).top,document.querySelector("#cK").clientHeight]'); ok('From an airliner the building stays in view', 0 < x[0] < x[1], x)
